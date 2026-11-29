@@ -25,7 +25,7 @@ Use additive, file- or hunk-scoped operations where feasible. If an ordinary com
 
 ## Quality and safety rules
 
-Confirm external publication is authorized. Force pushes, resets, branch deletion, and undoing user changes require explicit authority. Protect credentials in remote URLs and command output.
+Confirm external publication is authorized. Force pushes, resets, branch deletion, and undoing user changes require explicit authority. Protect credentials in remote URLs and command output. Before committing, scan the staged diff for credentials, private keys, `.env` files, and personal data. Never use `--no-verify` to bypass hooks unless the user asks.
 
 ## Failure handling
 
@@ -38,3 +38,19 @@ The requested Git state or artifact with traceable references and scoped changes
 ## Completion criteria
 
 Inspect final repository state and confirm it matches the requested operation. Report unresolved conflicts or publication gaps.
+
+## Worked example
+
+Request: "Commit only the fix. An unrelated hunk in the same file is already staged."
+
+```text
+git status --short && git diff --cached && git diff   # see what is staged vs not
+git stash push --staged -m preserve-staged            # Git ≥ 2.35; or save `git diff --cached > keep.patch`
+git add -p src/limits.py                              # stage only the fix hunk
+git diff --cached                                     # verify the exact candidate
+git commit -m "Keep explicit zero limit"              # local only; no push requested
+git stash pop                                         # restore the unrelated staged hunk
+git status --short && git diff --cached               # confirm it is staged again
+```
+
+If the hunks overlap and cannot be separated safely, stop and report the blocker. Do not commit a mixed change.

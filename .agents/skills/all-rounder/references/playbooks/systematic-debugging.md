@@ -39,3 +39,14 @@ A supported root-cause account and a verified correction when implementation is 
 ## Completion criteria
 
 Report the original symptom, evidence for the cause, and same-path and regression results or their limitations.
+
+## Worked example
+
+Symptom: an intermittent import crash under load. One log suggests a null row, another suggests queue ordering.
+
+| Hypothesis | Predicts | Discriminating check |
+| --- | --- | --- |
+| Null row | The crash frame is in the parser, and the same input crashes when replayed alone | Replay the failing job's payload in isolation |
+| Ordering | The crash needs an update processed before its create, and the same payload passes alone | Log the per-entity sequence and correlate it with crashes |
+
+Run the cheapest check that separates them (single replay). Keep both hypotheses open until it runs, and do not patch speculatively. After fixing, add a regression test and rerun the load scenario with a stated sample count.

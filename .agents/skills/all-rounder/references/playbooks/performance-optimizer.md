@@ -38,3 +38,17 @@ A change and a reproducible comparison, or a bounded diagnosis when measurement 
 ## Completion criteria
 
 The target metric and important tradeoffs have evidence or explicit gaps. Correctness is checked and numerical claims come from measured results.
+
+## Worked example
+
+Claim: "10% faster." The baseline was a warm-cache single run, and the new run was a cold-cache single run.
+
+- Verdict: withhold the percentage. The conditions differ and n=1 gives no spread.
+- Matched protocol: the same build flags and dataset, cache state fixed (both warm after N warmups, or both cold), at least 10 samples each, with median and p95 reported.
+
+```text
+hyperfine --warmup 3 --runs 20 'old-cmd' 'new-cmd'   # CLI workloads
+python -m timeit -n 1000 -r 10 -s 'setup' 'stmt'      # micro-benchmarks
+```
+
+Confirm that the outputs are identical before comparing times.

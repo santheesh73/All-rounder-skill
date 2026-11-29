@@ -38,3 +38,16 @@ A concise handoff with verifiable status, decisions, remaining work, and next ac
 ## Completion criteria
 
 A successor can locate the current work, rerun important checks, and identify what remains. Reconstructed or stale facts are marked.
+
+## Worked example
+
+```text
+Handoff — branch feature/import-errors @ 4f2c1ab (worktree dirty: importer/service.py)
+Done:      parser yields per-row results (commit 4f2c1ab)
+Evidence:  tests passed at 9e0d3b2 — STALE: importer/ changed since; rerun required
+Decisions: partial imports commit valid rows (product, 2026-11-20)
+Open:      duplicate detection case-sensitivity — unconfirmed with API owner
+Next:      python -m unittest discover tests; then finish service.py error collection
+```
+
+Do not resume the work unless asked. Re-verify anything recorded against an older revision.

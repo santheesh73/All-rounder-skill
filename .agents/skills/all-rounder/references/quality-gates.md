@@ -10,7 +10,7 @@ For small reversible work, verify the affected outcome and inspect the scoped ch
 | Regression | An existing behavior, caller, or data shape can be affected | Exercise one relevant preserved path and affected edge cases, including older data or callers where applicable. |
 | Tests and build | The change affects executable behavior or build inputs | Run focused tests and applicable lint, types, or build checks. Broaden coverage when cross-component impact or project rules warrant it. |
 | Review | A change was made or review was requested | Inspect the final scoped diff or requested revision for correctness, failure paths, compatibility, and unrelated edits. |
-| Security | A change affects identity, sensitive data, trust boundaries, or permissions | Inspect enforcement and configuration. Exercise safe allow and deny control cases with scoped fixtures where feasible. |
+| Security | A change affects identity, sensitive data, trust boundaries, permissions, dependencies, or CI | Inspect enforcement and configuration. Exercise safe allow and deny control cases with scoped fixtures where feasible. Check the diff for secrets and new or unpinned dependencies. |
 | Performance | A budget or optimization claim is in scope | Compare comparable measurements with known conditions, sample counts, and correctness results. |
 | Data integrity | Schemas, queries, permissions, or persisted data behavior change | Check representative records, roles, constraints, concurrency or locks where relevant, and interruption or recovery for migrations. |
 | Deployment | A release or production readiness is in scope | Verify artifact and revision, required CI, config and recovery conditions, and health where authorized and executed. |

@@ -39,3 +39,12 @@ A scoped implementation connected to its intended public entry point, including 
 ## Completion criteria
 
 The requested flow, error paths, and preserved contracts have evidence or explicit verification gaps.
+
+## Worked example
+
+Slice: "Admin-only export of customer reports."
+
+1. Entry point: `GET /reports/customers.csv` in the existing reports router. Reuse its auth middleware and error format.
+2. Contract: 200 CSV for an admin. 403 with the standard error body for any other role, returned **before** records are queried. Existing report endpoints are unchanged.
+3. Enforcement: check the server-side role in the handler (Security Auditor), and scope the query to the admin's tenant.
+4. Verify: allowed admin gets ordered rows. A member and a missing role get 403 and the query is never executed (spy or instrumented fixture). The CSV is checked by parsing it, not by string-matching. Use synthetic records only.

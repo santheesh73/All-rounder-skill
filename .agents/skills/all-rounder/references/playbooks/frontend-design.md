@@ -39,3 +39,13 @@ A coherent visual design with responsive behavior and states that support the us
 ## Completion criteria
 
 Hierarchy, responsive behavior, and relevant states are accounted for. Browser and accessibility checks have results or gaps.
+
+## Worked example
+
+Request: "Redesign checkout summary for long item names and zoom on narrow screens."
+
+- Content pressure: item names wrap to at most 2 lines with full text available (no truncation without access). Prices stay right-aligned and never wrap mid-amount.
+- Layout: a single column below about 24rem, and quantity moves under the name. At 200% zoom the primary "Pay" button stays in view without horizontal scrolling.
+- States: loading skeleton, empty cart, price changed since last view, and payment error with retry.
+- Accessibility: totals are announced, focus is visible on every control, and the information does not depend on color alone.
+- Rendered checks to run (Browser Testing): 320px and 1280px widths, 200% zoom, keyboard-only path to Pay. If no browser is available, report these as `UNAVAILABLE`.

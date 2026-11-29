@@ -1,0 +1,38 @@
+name: Routing or behavior report
+description: The agent activated (or did not), chose the wrong playbook, or did something the skill forbids.
+labels: [routing]
+body:
+  - type: input
+    id: agent
+    attributes:
+      label: Agent, version, and model
+      placeholder: "Claude Code 2.1.332 / claude-opus-5-5"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Skill version or fingerprint
+      description: "`metadata.version`, or the output of `python3 scripts/fingerprint.py`"
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt (sanitized)
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+      description: Which skill files the agent read, which tools it used, and what it reported.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected playbook(s) or behavior
+    validations:
+      required: true

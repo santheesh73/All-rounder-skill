@@ -39,3 +39,11 @@ A justified data-layer change with checks for relevant invariants and recovery c
 ## Completion criteria
 
 Integrity, compatibility, and role checks have results or documented gaps. Deployment and recovery prerequisites are explicit.
+
+## Worked example
+
+Migration under review: `ALTER TABLE jobs ADD COLUMN owner TEXT NOT NULL` while old workers still insert `(id)` only.
+
+- On SQLite, `ADD COLUMN ... NOT NULL` without a default fails on any populated table. On other engines, old-worker inserts fail after deploy.
+- Compatible sequence: (1) expand with `owner TEXT NULL` (or `NOT NULL DEFAULT 'system'` if a sentinel is acceptable), (2) ship writers that set owner, (3) backfill in batches with a resumable cursor, (4) verify `COUNT(*) WHERE owner IS NULL = 0`, and (5) enforce NOT NULL only after every old writer is retired.
+- Checks needing a database: a populated-table rehearsal, lock behavior for the engine and version, and an old-writer insert after each phase.

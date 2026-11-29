@@ -39,3 +39,17 @@ Focused coverage that detects the requested behavior or failure and survives rou
 ## Completion criteria
 
 Relevant tests have known results or an execution gap. Assertions would fail if the behavior they protect regressed.
+
+## Worked example
+
+Question: "The export test passes with a stubbed HTTP client. What does it prove?"
+
+- It proves the caller builds the request it was written to build, and handles the stubbed response.
+- It does **not** prove the provider accepts that request, returns that shape, or uses those status codes.
+- Focused contract check: run the real adapter against the provider's sandbox, or a recorded contract (consumer-driven contract or schema validation of a captured response), and assert the fields the caller relies on.
+- Report the stub test as `PASSED unit` and the provider contract as `NOT RUN` until the check above runs.
+
+```text
+python -m unittest tests.test_export -v     # focused run
+pytest tests/test_points.py -k boundary -q  # or the project's runner
+```

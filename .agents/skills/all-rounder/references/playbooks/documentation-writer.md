@@ -38,3 +38,11 @@ Accurate, task-oriented documentation with examples and prerequisites supported 
 ## Completion criteria
 
 The intended reader can follow the documented path. Relevant claims, links, and commands were checked or explicitly qualified.
+
+## Worked example
+
+Task: "Update the runbook for the renamed flag `--legacy-mode` → `--compat`." The runtime is unavailable.
+
+- Source of truth: `cli/flags.py` registers `--compat`, and `--legacy-mode` is an alias that is removed in v3 (deprecation warning at `cli/flags.py:88`).
+- Edit only the runbook steps that use the flag. Mention the alias only if supported versions still need it.
+- Evidence: `PASSED static` (flag name and alias matched in source), `NOT RUN` (command execution, because the runtime is unavailable), and `PASSED` relative-link check.
