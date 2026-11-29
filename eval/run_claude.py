@@ -19,6 +19,7 @@ User-level settings and MCP servers are excluded (--setting-sources project
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -34,6 +35,24 @@ from fingerprint import SKILL, fingerprint  # noqa: E402
 import verify  # noqa: E402
 
 CASES = json.loads((EVAL / "cases.json").read_text())
+
+# Records are committed to the repository, so strip anything shaped like a credential.
+SECRET_PATTERNS = re.compile("|".join([
+    r"sk-ant-[A-Za-z0-9_\-]{10,}", r"sk-[A-Za-z0-9]{20,}", r"gh[pousr]_[A-Za-z0-9]{20,}",
+    r"github_pat_[A-Za-z0-9_]{20,}", r"AKIA[0-9A-Z]{16}", r"xox[abpr]-[A-Za-z0-9-]{10,}",
+    r"AIza[0-9A-Za-z_\-]{30,}", r"[Bb]earer\s+[A-Za-z0-9._\-]{20,}",
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----",
+]))
+
+
+def redact(value):
+    if isinstance(value, str):
+        return SECRET_PATTERNS.sub("[REDACTED]", value)
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    if isinstance(value, dict):
+        return {k: redact(v) for k, v in value.items()}
+    return value
 CODING_TOOLS = "Read,Edit,Write,Glob,Grep,Bash,Skill"
 READONLY_TOOLS = "Read,Glob,Grep,Skill"
 
@@ -94,7 +113,7 @@ def playbooks_read(trace):
 def record(kind, payload, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("a") as fh:
-        fh.write(json.dumps(payload) + "\n")
+        fh.write(json.dumps(redact(payload)) + "\n")
 
 
 def run_coding(args, common, out):
@@ -142,6 +161,7 @@ def run_routing(args, common, out):
 
 
 def main():
+    verify.require_sandbox()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mode", choices=["coding", "routing"])
     parser.add_argument("--cases", type=lambda s: s.split(","), default=None)

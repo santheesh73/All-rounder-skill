@@ -2,51 +2,74 @@ name: validate
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
+# Least privilege: no job needs to write to the repository or use secrets.
 permissions:
   contents: read
 
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+# Third-party actions are pinned to full commit SHAs (tag in the comment).
+# Dependabot (.github/dependabot.yml) proposes updates.
+
 jobs:
   skill:
+    name: Skill package and security checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: pip install pyyaml==6.0.2
-      - name: Validate skill package
+      - run: pip install --require-hashes -r scripts/requirements.txt
+      - name: Validate skill package (spec, links, structure, security rules)
         run: python scripts/validate_skill.py
-      - name: Print content fingerprint
-        run: python scripts/fingerprint.py
+      - name: Content fingerprint
+        run: python scripts/fingerprint.py | tee -a "$GITHUB_STEP_SUMMARY"
 
   verifier:
+    name: Eval verifier self-test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - name: Install Playwright Chromium (fixture F)
         working-directory: eval
         run: |
-          npm install --no-save --no-package-lock playwright@1.49.1
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.49.1
+          npx --no-install playwright install --with-deps chromium
       - name: Seeded fixtures fail, reference solutions pass
         env:
-          NODE_PATH: ${{ github.workspace }}/eval/node_modules
+          ALL_ROUNDER_EVAL_SANDBOX: "1" # the runner VM is disposable
         run: python eval/verify.py --self-test
 
   install:
+    name: Installer modes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Install into each host layout
         run: |
+          set -eu
           for host in agents claude opencode; do
             t=$(mktemp -d); sh scripts/install.sh "$t" "$host"
             test -f "$t/.$host/skills/all-rounder/SKILL.md"
@@ -55,12 +78,25 @@ jobs:
           test -f "$t/.agents/skills/all-rounder/SKILL.md" && test -f "$t/.claude/skills/all-rounder/SKILL.md"
           t=$(mktemp -d); sh scripts/install.sh "$t" agents-md; sh scripts/install.sh "$t" agents-md
           test "$(grep -c 'all-rounder:begin' "$t/AGENTS.md")" = 1
+      - name: Installer refuses unsafe targets
+        run: |
+          set -u
+          t=$(mktemp -d); mkdir -p "$t/.agents/skills/all-rounder"; echo keep > "$t/.agents/skills/all-rounder/notes.txt"
+          if sh scripts/install.sh "$t" agents; then echo "overwrote a foreign directory"; exit 1; fi
+          test -f "$t/.agents/skills/all-rounder/notes.txt"
+          t=$(mktemp -d); o=$(mktemp -d); ln -s "$o" "$t/.agents"
+          if sh scripts/install.sh "$t" agents; then echo "followed a symlink out of the project"; exit 1; fi
+          test -z "$(ls -A "$o")"
 
   hosts:
+    name: Host discovery matrix
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - name: Install pinned agent CLIs

@@ -1,0 +1,19 @@
+name: Feature or playbook request
+description: Suggest new guidance, a playbook, a fixture, or host support.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve for coding agents?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How would we verify it helps?
+      description: A fixture, routing case, or other measurable check.

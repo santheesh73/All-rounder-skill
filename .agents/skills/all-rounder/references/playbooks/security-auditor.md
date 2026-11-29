@@ -24,6 +24,19 @@ Authorized scope, revision and environments, identities and roles, sensitive dat
 
 Consider whether the path is reachable, which identities can reach it, and what data or state is affected. Keep blockers and evidence gaps distinct from confirmed findings.
 
+Check the classes that apply to the changed surface:
+
+| Area | Look for |
+| --- | --- |
+| Access control | Missing object-level, tenant, or field checks. Client-supplied roles or IDs trusted. Fail-open on errors. |
+| Injection | SQL, shell, template, LDAP, or path built from input. Unsafe deserialization. Missing output encoding (XSS). |
+| Secrets and crypto | Hard-coded or logged secrets. Weak or home-made crypto. Missing TLS verification. Predictable tokens. |
+| Requests and files | SSRF to internal addresses, open redirects, path traversal, unrestricted uploads, zip-slip. |
+| Sessions and identity | Fixation, missing expiry or rotation, insecure cookie flags, CSRF on state-changing routes. |
+| Dependencies and CI | Known-vulnerable reachable versions, typosquats, unpinned actions, `pull_request_target` with checkout of untrusted code, secrets in logs. |
+| AI features | Prompt injection from retrieved content, model output executed or rendered without validation, tools granted beyond need. |
+| Limits | Missing rate limits, size limits, or timeouts on expensive or authentication paths. |
+
 ## Quality and safety rules
 
 Limit work to defensive inspection, remediation, and safe control verification. Exclude exploit creation, vulnerability reproduction, intrusion, and autonomous offensive testing. Explain whether an affected dependency feature is reachable when evidence is available.

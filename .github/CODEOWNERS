@@ -1,0 +1,7 @@
+# Changes to agent-facing instructions, CI, installer, and eval need maintainer review.
+*                       @santheesh73
+/.agents/skills/        @santheesh73
+/.github/               @santheesh73
+/scripts/               @santheesh73
+/eval/                  @santheesh73
+SECURITY.md             @santheesh73

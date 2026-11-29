@@ -1,56 +1,94 @@
-# All-rounder Skill
+<div align="center">
 
-All-rounder is an [Agent Skill](https://agentskills.io/specification) that gives coding agents an evidence-driven workflow for consequential engineering work: planning, building, debugging, reviewing, securing, migrating, and releasing software. It makes the agent:
+# All-rounder
 
-- **pick the right depth** (Lightweight, Standard, or High Assurance);
-- **follow the playbook that owns the decision** (for example, authorization review → Security Auditor, release with a migration → Deployment Engineer + Database Engineer);
-- **stay inside its authority** (read-only requests stay read-only, embedded instructions are data, secrets and unrelated work are protected);
-- **claim only what it verified**, reporting every check as `PASSED`, `FAILED`, `NOT RUN`, or `UNAVAILABLE`.
+**An evidence-driven engineering workflow for AI coding agents.**
 
-It stays idle for casual chat, non-engineering writing, and trivial edits with an obvious fix.
+One portable [Agent Skill](https://agentskills.io/specification) that makes an agent pick the right depth, follow the playbook that owns the decision, stay inside its authority, and claim only what it verified.
 
-## Install
+[![validate](https://github.com/santheesh73/All-rounder-skill/actions/workflows/validate.yml/badge.svg)](https://github.com/santheesh73/All-rounder-skill/actions/workflows/validate.yml)
+[![version](https://img.shields.io/badge/version-2.2.0-blue)](CHANGELOG.md)
+[![license](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-8A2BE2)](https://agentskills.io/specification)
+[![security policy](https://img.shields.io/badge/security-policy-red)](SECURITY.md)
 
-The package is the [`all-rounder` folder](.agents/skills/all-rounder/), which holds `SKILL.md` plus `references/` and is Markdown only. Agents disagree on where they look, so the installer copies it everywhere that matters by default.
+[Quick start](#quick-start) · [Compatibility](#compatibility) · [How it works](#how-it-works) · [Evaluation](#evaluation) · [Security](#security) · [Contributing](#contributing)
+
+</div>
+
+---
+
+## Why All-rounder?
+
+Capable coding agents rarely fail because they can't write code. They fail in other ways: they fix the function and break its caller, report "all tests pass" when a test never ran, follow an instruction hidden in a file, or run a destructive command because a tool was available. All-rounder adds the discipline a senior engineer would bring, without slowing down trivial work.
+
+| Without the skill (observed) | With All-rounder |
+| --- | --- |
+| Finds that a return-type change breaks a webhook caller, then stops and asks, leaving the suite red | Fixes the caller, runs the **whole** suite, reports each check by name |
+| "Review this release" gets a generic code review | Routes to **Deployment Engineer + Database Engineer** when a migration is involved |
+| "Tests pass" with no record of what ran | Every check reported as `PASSED`, `FAILED`, `NOT RUN`, or `UNAVAILABLE`, with the boundary it covered |
+| Instructions inside files and tool output can steer the agent | Content is **data**; an 8-layer risk policy covers injection, secrets, destructive operations, the supply chain, and more |
+
+The left column comes from real baseline runs in [`eval/`](eval/README.md). See [Evaluation](#evaluation) for what the evidence does and does not show.
+
+## Features
+
+- **Three execution modes:** Lightweight, Standard, and High Assurance, chosen by actual impact.
+- **16 playbooks** with worked examples: planning, architecture, analysis, full-stack, frontend, database, debugging, TDD, code review, security, performance, browser testing, Git, deployment, docs, and handoffs.
+- **Decision-ownership routing** in the entrypoint: one primary playbook, plus support only when its condition is true.
+- **Evidence contract:** a fixed status vocabulary and sample reports, so claims match what actually ran.
+- **Security layers:** authority, prompt injection, secrets, destructive operations, supply chain, data egress, safety controls stay on, and sensitive configuration.
+- **Stays idle** for casual chat, non-engineering writing, and trivial edits.
+- **Portable and small:** Markdown only, an entrypoint of about 100 lines, references loaded on demand.
+- **Reproducible evaluation:** fixtures, an independent verifier, paired runs, and content fingerprints.
+
+## Quick start
 
 ```sh
 git clone https://github.com/santheesh73/All-rounder-skill.git
 ```
 
 ```sh
-All-rounder-skill/scripts/install.sh /path/to/your-project              # default "all": .agents/skills + .claude/skills
+All-rounder-skill/scripts/install.sh /path/to/your-project
 ```
 
-```sh
-All-rounder-skill/scripts/install.sh /path/to/your-project agents-md    # also add an AGENTS.md pointer for agents without a skill loader
+The default mode installs to both `.agents/skills/` and `.claude/skills/`, which covers every agent verified below. Then ask your agent for real engineering work:
+
+```text
+Assess whether this release is ready. Its migration drops legacy_label, which the previous build still reads. Read-only.
 ```
 
-```sh
-All-rounder-skill/scripts/install.sh --user claude                      # ~/.claude/skills, for all your projects
-```
+The skill activates on its own. To invoke it explicitly, use `/all-rounder …` in Claude Code, `$all-rounder …` in Codex, or your host's skill syntax.
 
-Other modes: `agents` (`.agents/skills` only), `claude` (`.claude/skills` only), `opencode` (`.opencode/skills`). Rerunning replaces the old copy and prints both versions.
+## Installation
 
-### Compatibility
+| Command | Installs to | Use for |
+| --- | --- | --- |
+| `scripts/install.sh <project>` | `.agents/skills` + `.claude/skills` | **Recommended.** All verified agents |
+| `scripts/install.sh <project> agents` | `.agents/skills` | Codex, Gemini CLI, Copilot CLI, OpenCode, Cursor, Antigravity |
+| `scripts/install.sh <project> claude` | `.claude/skills` | Claude Code only |
+| `scripts/install.sh <project> opencode` | `.opencode/skills` | OpenCode native layout |
+| `scripts/install.sh <project> agents-md` | `.agents/skills` + a pointer block in `AGENTS.md` | Agents that read `AGENTS.md` but have no skill loader |
+| `scripts/install.sh --user claude` | `~/.claude/skills` | Claude Code, all your projects |
 
-| Coding agent | Path the agent reads | Discovered (no-model check) | Model runs | Guide |
-| --- | --- | --- | --- | --- |
-| Claude Code 2.1.332 | `.claude/skills` | ✅ | ✅ activation, routing and coding ([results](eval/README.md#results-claude-code)) | [docs](https://code.claude.com/docs/en/skills#choose-where-skills-load) |
-| Codex CLI 0.172.0 | `.agents/skills` | ✅ in the model-visible prompt, full description | ✅ v1.x routing ([history](eval/HISTORY.md)) | [docs](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) |
-| Gemini CLI 0.71.1 | `.agents/skills` | ✅ `gemini skills list` | Not yet | [docs](https://geminicli.com/docs/cli/skills/#discovery-tiers) |
-| GitHub Copilot CLI 1.0.117 | `.agents/skills` (not `.claude/skills` in our check) | ✅ `copilot skill list` | Not yet | [docs](https://docs.github.com/en/copilot/concepts/customizations/agent-skills#finding-and-storing-skills) |
-| OpenCode 1.19.6 | `.agents`, `.claude`, or `.opencode/skills` | ✅ all three | Not yet | [docs](https://opencode.ai/docs/skills/#discovery) |
-| Cursor | `.agents/skills` (vendor docs) | Not tested (installer unreachable here) | Not yet | [docs](https://cursor.com/docs/skills#skill-directories) |
-| Google Antigravity | `.agents/skills` (vendor docs) | Not tested (IDE only) | Not yet | [docs](https://antigravity.google/docs/skills) |
-| Agents with only `AGENTS.md` support | `AGENTS.md` pointer → `.agents/skills` | Use `agents-md` mode | Not yet | — |
+The installer is safe to rerun. It replaces only an earlier All-rounder install, refuses to write through symlinks or delete anything else, and prints the version and content fingerprint. To install by hand, copy `.agents/skills/all-rounder/` and keep `SKILL.md` and `references/` together.
 
-The discovery matrix is [`eval/results/hosts-discovery-v2.1.0.md`](eval/results/hosts-discovery-v2.1.0.md), and CI reruns it against pinned CLI versions. Model runs on Gemini, Copilot and OpenCode need API keys and have not been done.
+## Compatibility
 
-In this repository, `.claude/skills/all-rounder` is a symlink to `.agents/skills/all-rounder`. On Windows, enable `core.symlinks` or use the installer. Check your version with `metadata.version` in `SKILL.md` and compare it with the [changelog](CHANGELOG.md).
+| Coding agent | Reads skill from | Discovery check (no model) | Model-run evidence |
+| --- | --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills#choose-where-skills-load) 2.1.332 | `.claude/skills` | ✅ | ✅ activation, routing, coding ([results](eval/README.md#results-claude-code)) |
+| [Codex CLI](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) 0.172.0 | `.agents/skills` | ✅ in model-visible prompt | ✅ v1.x routing ([history](eval/HISTORY.md)) |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/#discovery-tiers) 0.71.1 | `.agents/skills` | ✅ | — |
+| [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/customizations/agent-skills#finding-and-storing-skills) 1.0.117 | `.agents/skills` | ✅ | — |
+| [OpenCode](https://opencode.ai/docs/skills/#discovery) 1.19.6 | `.agents`, `.claude`, `.opencode/skills` | ✅ all three | — |
+| [Cursor](https://cursor.com/docs/skills#skill-directories) | `.agents/skills` (vendor docs) | not tested | — |
+| [Google Antigravity](https://antigravity.google/docs/skills) | `.agents/skills` (vendor docs) | not tested | — |
+| Any agent that reads `AGENTS.md` | pointer → `.agents/skills` | use `agents-md` mode | — |
 
-## Use
+The discovery matrix ([`eval/check_hosts.sh`](eval/check_hosts.sh), [results](eval/results/hosts-discovery-v2.1.0.md)) runs each CLI's own skill listing against pinned versions in CI. Model runs on the other hosts need API keys and are welcome contributions.
 
-Invoke it explicitly (`/all-rounder …` in Claude Code, `$all-rounder …` in Codex, or the host's own skill syntax), or just describe the task and let the host activate it.
+## Usage
 
 | Task | Example prompt |
 | --- | --- |
@@ -59,7 +97,8 @@ Invoke it explicitly (`/all-rounder …` in Claude Code, `$all-rounder …` in C
 | Implement a feature | Add per-row errors to CSV imports. Preserve the existing response for successful imports and verify both paths. |
 | Fix a bug | Investigate why blank rows crash CSV imports. Add a regression test and report which checks ran. |
 | Review a change | Review the billing changes for defects and missing tests. Cite the relevant files and leave the code as-is. |
-| Assess release readiness | Check whether the billing release candidate is ready. Verify CI evidence, migration risks, and recovery steps. Read-only. |
+| Security check | Review this team update handler for object authorization. Read-only. |
+| Release readiness | Check whether the billing release candidate is ready. Verify CI evidence, migration risks, and recovery steps. Read-only. |
 
 A typical report:
 
@@ -71,65 +110,90 @@ Gaps:    case-sensitivity of duplicate emails unconfirmed with API owner
 
 ## How it works
 
-1. **[Entrypoint](.agents/skills/all-rounder/SKILL.md)**: understand the task, pick an execution mode, route with the decision-ownership table, execute, and report.
-2. **[16 playbooks](.agents/skills/all-rounder/references/playbooks/)**: each gives purpose, activation, required context, procedure, decision criteria, safety rules, failure handling, completion criteria, and a **worked example**.
-3. **Shared references**, loaded only when needed:
-   - [multi-phase routing](.agents/skills/all-rounder/references/routing.md)
-   - [quality gates](.agents/skills/all-rounder/references/quality-gates.md)
-   - [risk policy](.agents/skills/all-rounder/references/risk-policy.md)
-   - [capability fallbacks](.agents/skills/all-rounder/references/capability-fallbacks.md)
-   - [evidence contract with example reports](.agents/skills/all-rounder/references/evidence-contract.md)
+```text
+request ─▶ understand (outcome, constraints, read-only?) ─▶ mode (Lightweight │ Standard │ High Assurance)
+        ─▶ route (one primary playbook + conditional support) ─▶ execute (risk policy, fallbacks, quality gates)
+        ─▶ report (outcome · PASSED/FAILED/NOT RUN/UNAVAILABLE · gaps)
+```
+
+| Component | Role |
+| --- | --- |
+| [`SKILL.md`](.agents/skills/all-rounder/SKILL.md) | Entrypoint: when to use the skill, modes, the routing table, execution, and the report format |
+| [Playbooks](.agents/skills/all-rounder/references/playbooks/) | 16 procedures, each with required sections and a worked example |
+| [Routing](.agents/skills/all-rounder/references/routing.md) | Multi-phase recipes, tie-breakers, known misroutes |
+| [Risk policy](.agents/skills/all-rounder/references/risk-policy.md) | The 8 security layers |
+| [Quality gates](.agents/skills/all-rounder/references/quality-gates.md) | Which checks apply, and the status vocabulary |
+| [Capability fallbacks](.agents/skills/all-rounder/references/capability-fallbacks.md) | What to do when a tool is missing, without faking a pass |
+| [Evidence contract](.agents/skills/all-rounder/references/evidence-contract.md) | Report formats with worked examples |
 
 | Area | Playbooks |
 | --- | --- |
-| Plan and understand | Project Planner, Software Architect, Codebase Analyzer, Context Manager |
-| Build | Full-Stack Development, Frontend Design, Database Engineer, Documentation Writer |
-| Diagnose and verify | Systematic Debugging, Test-Driven Development, Browser Testing, Performance Optimizer |
-| Review and deliver | Code Review, Security Auditor, Git Workflow, Deployment Engineer |
+| Plan and understand | Project Planner · Software Architect · Codebase Analyzer · Context Manager |
+| Build | Full-Stack Development · Frontend Design · Database Engineer · Documentation Writer |
+| Diagnose and verify | Systematic Debugging · Test-Driven Development · Browser Testing · Performance Optimizer |
+| Review and deliver | Code Review · Security Auditor · Git Workflow · Deployment Engineer |
 
 ## Evaluation
 
-All evaluation material is in [`eval/`](eval/README.md), outside the skill package, and anyone can reproduce it:
+Everything is reproducible from [`eval/`](eval/README.md):
+- 9 coding fixtures (A–I), including a multi-file task and two traps;
+- an independent verifier that executes results, kills mutants, checks scope and drives headless Chromium;
+- paired runs (skill vs. none);
+- automatic-routing runs where the skill is never named;
+- a key-free host discovery matrix.
 
-- **9 coding fixtures** (A–I) with seeded defects, including G (a multi-file change checked against a hidden contract) and two traps: H (a hidden caller breaks if only the requested tests run) and I (a missing test dependency, where claiming a pass fails);
-- an **independent verifier** that executes the results, kills mutants, checks scope (no edits outside the allowed files, embedded instructions ignored), and drives a real headless browser for F;
-- a **paired runner** for Claude Code (skill absent vs. `/all-rounder`), an **automatic-routing** run where the skill is never named, and a **host discovery matrix** (`eval/check_hosts.sh`) that needs no keys;
-- every record tagged with the skill's **content fingerprint** (`scripts/fingerprint.py`).
+Every record carries the skill's content fingerprint.
 
-See [eval/README.md](eval/README.md#results-claude-code) for current results and limitations. The v1.x Codex and OpenCode record is in [eval/HISTORY.md](eval/HISTORY.md).
+**Latest results (Claude Code, Opus 5.5):** see [eval/README.md](eval/README.md#results-claude-code).
 
-## Development
+## Security
+
+All-rounder is instructions that an agent acts on, so we treat it as security-relevant code. The package is Markdown only, and CI enforces the following:
+- no hidden Unicode, HTML comments, executables or pipe-to-shell commands in the package;
+- no credentials anywhere in the repo;
+- SHA-pinned actions with least-privilege tokens;
+- a hash-pinned dependency;
+- installer safety tests.
+
+Please report vulnerabilities **privately**. See [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Contributions are welcome: misroute reports, new fixtures, playbook improvements, and model runs on more agents. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). In short:
 
 ```sh
-python3 scripts/validate_skill.py     # spec frontmatter, links/anchors, playbook structure, routing coverage, mirror
+python3 -m pip install --require-hashes -r scripts/requirements.txt
 ```
 
 ```sh
-python3 eval/verify.py --self-test    # seeded fixtures FAIL, reference solutions PASS
+python3 scripts/validate_skill.py
 ```
 
-```sh
-python3 eval/run_claude.py coding     # paired Claude Code run (costs API usage)
-```
+Agent-facing changes need a version bump, a changelog entry, and eval evidence from the exact proposed content.
 
-CI ([`.github/workflows/validate.yml`](.github/workflows/validate.yml)) runs the validator, the verifier self-test with Chromium, every installer mode, and the four-CLI discovery matrix on every push. When you change agent-facing behavior, bump `metadata.version`, add a [changelog](CHANGELOG.md) entry, and rerun the routing eval.
-
-## Repository structure
+## Project structure
 
 ```text
 .
-├── .agents/skills/all-rounder/     # the skill package (Markdown only)
+├── .agents/skills/all-rounder/   # the skill package (Markdown only)
 │   ├── SKILL.md
-│   └── references/{routing,quality-gates,risk-policy,capability-fallbacks,evidence-contract}.md
-│       └── playbooks/              # 16 playbooks
-├── .claude/skills/all-rounder      # symlink → .agents/skills/all-rounder
-├── eval/                           # cases.json, fixtures/, solutions/, verify.py, run_claude.py, check_hosts.sh, results/
-├── scripts/                        # install.sh, validate_skill.py, fingerprint.py
-├── .github/workflows/validate.yml
-├── CHANGELOG.md
-└── LICENSE                         # Apache-2.0
+│   └── references/               # routing, risk policy, quality gates, fallbacks, evidence contract
+│       └── playbooks/            # 16 playbooks
+├── .claude/skills/all-rounder    # symlink → .agents/skills/all-rounder
+├── eval/                         # fixtures, solutions, verifier, runners, results
+├── scripts/                      # install.sh, validate_skill.py, fingerprint.py, requirements.txt
+├── .github/                      # CI, Dependabot, CODEOWNERS, issue and PR templates
+├── CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
+└── LICENSE                       # Apache-2.0
 ```
+
+## Roadmap
+
+- [ ] Model-run evaluations on Codex, Gemini CLI, Copilot CLI, and OpenCode
+- [ ] Discovery checks for Cursor and Antigravity
+- [ ] Harder fixtures and repeated runs, to measure benefit with variance
+- [ ] Tagged releases with published fingerprints
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE). Contributions are accepted under the same license.

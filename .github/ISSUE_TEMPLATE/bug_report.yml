@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in the skill, installer, validator, or eval tooling is broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security issue? Do not file it here. Use the Security tab → Report a vulnerability (see SECURITY.md)."
+  - type: input
+    id: version
+    attributes:
+      label: Skill version
+      description: "`metadata.version` in SKILL.md, or the commit SHA"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Skill instructions, Installer, Validator, Eval tooling, CI, Documentation]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Commands, prompt, or fixture. Remove secrets and private code.
+      render: text

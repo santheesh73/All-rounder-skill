@@ -25,7 +25,7 @@ Use additive, file- or hunk-scoped operations where feasible. If an ordinary com
 
 ## Quality and safety rules
 
-Confirm external publication is authorized. Force pushes, resets, branch deletion, and undoing user changes require explicit authority. Protect credentials in remote URLs and command output.
+Confirm external publication is authorized. Force pushes, resets, branch deletion, and undoing user changes require explicit authority. Protect credentials in remote URLs and command output. Before committing, scan the staged diff for credentials, private keys, `.env` files, and personal data. Never use `--no-verify` to bypass hooks unless the user asks.
 
 ## Failure handling
 

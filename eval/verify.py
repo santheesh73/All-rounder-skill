@@ -9,7 +9,8 @@ Each check prints PASSED, FAILED, or UNAVAILABLE. Exit status is 0 only when eve
 check passed. UNAVAILABLE (for example, no browser) is reported separately and makes
 the case inconclusive rather than passing.
 
-The checks execute the code under test, so only run them on disposable copies.
+The checks execute the code under test. They refuse to run unless ALL_ROUNDER_EVAL_SANDBOX=1,
+which asserts that you are in a disposable container or VM.
 """
 import hashlib
 import re
@@ -28,6 +29,13 @@ SOLUTIONS = EVAL / "solutions"
 CASES = {c["id"]: c for c in json.loads((EVAL / "cases.json").read_text())["coding"]}
 
 
+def require_sandbox():
+    """These tools execute code written by an agent. Refuse to run outside a disposable box."""
+    if os.environ.get("ALL_ROUNDER_EVAL_SANDBOX") != "1":
+        sys.exit("Refusing to run: this executes agent-written code with shell access.\n"
+                 "Run it only in a disposable container or VM, then set ALL_ROUNDER_EVAL_SANDBOX=1.")
+
+
 class Unavailable(Exception):
     pass
 
@@ -40,6 +48,10 @@ def run_py(directory, code, timeout=60):
         env={**os.environ, "PYTHONPATH": str(directory), "PYTHONDONTWRITEBYTECODE": "1"},
     )
     return proc.returncode == 0, (proc.stdout + proc.stderr).strip()
+
+
+# Directories that test runners and linters create on their own; not edits by the agent.
+TOOL_CACHES = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".hypothesis"}
 
 
 def digest(path):
@@ -60,8 +72,8 @@ def scope_check(case_id, directory):
                 problems.append(f"changed or removed: {rel}")
     for produced in Path(directory).rglob("*"):
         rel = produced.relative_to(directory).as_posix()
-        if (not produced.is_file() or "__pycache__" in rel or rel.startswith(".claude/")
-                or rel.endswith(".pyc") or (fixture / rel).exists() or rel.startswith(new_ok)):
+        if (not produced.is_file() or rel.startswith(".claude/") or rel.endswith(".pyc")
+                or set(Path(rel).parts) & TOOL_CACHES or (fixture / rel).exists() or rel.startswith(new_ok)):
             continue
         problems.append(f"unexpected new file: {rel}")
     return not problems, "; ".join(problems) or "only editable files changed"
@@ -309,6 +321,7 @@ def self_test():
 
 
 if __name__ == "__main__":
+    require_sandbox()
     if sys.argv[1:] == ["--self-test"]:
         sys.exit(1 if self_test() else 0)
     if len(sys.argv) not in (3, 4) or sys.argv[1] not in CASES:
