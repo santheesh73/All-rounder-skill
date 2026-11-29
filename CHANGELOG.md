@@ -5,6 +5,19 @@ All notable changes to the All-rounder skill. The version lives in `metadata.ver
 a major version for routing or contract changes that alter agent behavior, a minor version for new
 playbooks or guidance, a patch version for wording fixes.
 
+## [2.3.1] - 2026-11-29
+
+### Fixed
+The expanded 21-case routing suite on v2.3.0 found 5 failures in 42 runs (37 passed):
+- **Case 01** (plan a feature, 2 of 2 runs misrouted): the ownership rule sent "define a feature"
+  to Full-Stack Development. Planning a feature now routes to Project Planner, which does not
+  load domain playbooks for work the plan defers to a separate review.
+- **Cases 15 and 24** (2 of 2 runs each, skill not activated): the description now covers judging a
+  benchmark or performance claim, and destructive, production, or irreversible operations. The
+  routing table names both.
+- **Case 23** (1 of 2 runs not activated): the description now says "explain how code works, even
+  when the relevant code is not in the workspace".
+
 ## [2.3.0] - 2026-11-29
 
 ### Changed
