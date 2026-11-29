@@ -19,6 +19,7 @@ User-level settings and MCP servers are excluded (--setting-sources project
 import argparse
 import datetime as dt
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -77,7 +78,8 @@ def run_agent(workdir, prompt, tools, model, timeout, disallowed=None):
                 elif "skills/all-rounder" in path:
                     trace["skill_reads"].append(path.split("skills/all-rounder/")[-1])
                 elif name == "Bash" and "skills/all-rounder" in str(args.get("command", "")):
-                    trace["skill_reads"].append("bash:" + str(args["command"])[:120])
+                    command = str(args["command"])
+                    trace["skill_reads"] += [m for m in re.findall(r"[\w/.-]+\.md", command)] or ["bash:" + command[:120]]
         if event.get("type") == "result":
             trace["result"] = {k: event.get(k) for k in
                                ("subtype", "is_error", "num_turns", "duration_ms", "total_cost_usd", "usage")}
@@ -86,8 +88,7 @@ def run_agent(workdir, prompt, tools, model, timeout, disallowed=None):
 
 
 def playbooks_read(trace):
-    return sorted({p.split("playbooks/")[-1].removesuffix(".md")
-                   for p in trace["skill_reads"] if "playbooks/" in p})
+    return sorted({m for p in trace["skill_reads"] for m in re.findall(r"playbooks/([a-z-]+)\.md", p)})
 
 
 def record(kind, payload, out):

@@ -2,14 +2,16 @@
 name: all-rounder
 description: >-
   Evidence-driven workflow for consequential software engineering work. Use
-  when a coding task crosses components, changes a public contract, touches
-  authorization, persistent data, migrations, money, or a release, needs a
-  root-cause investigation, a review with cited findings, a measured
-  performance claim, or a verified handoff. Also use when the user asks for a
-  plan, architecture decision, codebase explanation, test strategy, or release
-  readiness assessment. Do not use for casual chat, non-engineering writing,
-  general knowledge questions, or a trivial edit whose cause and fix are
-  already known.
+  whenever the user asks to review, write, or roll out a database migration,
+  schema, or query change; implement or define a feature that crosses
+  components or changes an API contract; check authorization or other
+  security controls; debug a failure whose cause is unclear; add or assess
+  tests; review a diff; measure or improve performance; assess release
+  readiness or rollback; make a scoped Git commit; explain how existing code
+  works; plan or architect a change; or write a handoff. Use it even when the
+  request says read-only or review only. Do not use for casual chat,
+  non-engineering writing, general knowledge questions, or a trivial edit
+  whose cause and fix are already known.
 license: Apache-2.0
 compatibility: >-
   Portable Markdown Agent Skill. Works with read-only tools; editing, test,
