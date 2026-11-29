@@ -34,6 +34,14 @@ jobs:
         run: python scripts/validate_skill.py
       - name: Content fingerprint
         run: python scripts/fingerprint.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Release archives are reproducible
+        run: |
+          python scripts/package.py --out "$RUNNER_TEMP/a" && python scripts/package.py --out "$RUNNER_TEMP/b" >/dev/null
+          diff "$RUNNER_TEMP/a/SHA256SUMS" "$RUNNER_TEMP/b/SHA256SUMS"
+      - name: Tooling compiles and the summarizer reads committed records
+        run: |
+          python -m py_compile scripts/*.py eval/*.py
+          python eval/summarize.py eval/results/claude-routing-*.jsonl > /dev/null
 
   verifier:
     name: Eval verifier self-test

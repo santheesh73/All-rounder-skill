@@ -6,8 +6,8 @@ All-rounder is a set of Markdown instructions that coding agents load and act on
 
 | Version | Supported |
 | --- | --- |
-| 2.2.x | ✅ |
-| 2.1.x and earlier | ❌ (upgrade with `scripts/install.sh`) |
+| 2.3.x | ✅ |
+| 2.2.x and earlier | ❌ (upgrade with `scripts/install.sh`) |
 
 The installed version is `metadata.version` in `SKILL.md`. `scripts/install.sh` also prints the content fingerprint, which you can compare with `python3 scripts/fingerprint.py` on a release checkout.
 
@@ -42,10 +42,10 @@ Out of scope:
 | --- | --- | --- |
 | Agent behavior | An 8-layer [risk policy](.agents/skills/all-rounder/references/risk-policy.md): authority, prompt injection, secrets, destructive operations, supply chain, data egress, safety controls stay on, sensitive configuration | Skill text; routing and trap evals |
 | Package integrity | Markdown only; no symlinks, executables, HTML comments, hidden or bidirectional Unicode, pipe-to-shell commands, or non-allowlisted external links | `scripts/validate_skill.py` in CI |
-| Secrets | Credential-shaped strings rejected anywhere in the repo; eval records redacted before they are written | Validator; `eval/run_claude.py` |
+| Secrets | Credential-shaped strings rejected anywhere in the repo; eval records redacted before they are written | Validator; `eval/run_agents.py` |
 | CI supply chain | Actions pinned to full commit SHAs, top-level `permissions: contents: read`, `persist-credentials: false`, no `pull_request_target`, hash-pinned Python dependency, pinned npm CLIs, Dependabot | Validator; `.github/workflows/validate.yml` |
 | Installer | Never writes through symlinks, never deletes a directory that is not an earlier All-rounder install, refuses the filesystem root, prints the fingerprint | `scripts/install.sh`; CI negative tests |
-| Eval harness | Refuses to run unless `ALL_ROUNDER_EVAL_SANDBOX=1` asserts a disposable environment; host checks use an isolated `HOME` | `eval/verify.py`, `eval/run_claude.py`, `eval/check_hosts.sh` |
+| Eval harness | Refuses to run unless `ALL_ROUNDER_EVAL_SANDBOX=1` asserts a disposable environment; host checks use an isolated `HOME` | `eval/verify.py`, `eval/run_agents.py`, `eval/check_hosts.sh` |
 | Review | Changes to the skill package and CI need code-owner review | `.github/CODEOWNERS` |
 
 ## Recommendations for users

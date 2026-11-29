@@ -5,6 +5,8 @@ SHA-256 over the sorted relative paths of every Markdown file in the package and
 their UTF-8 text with LF line endings, with a NUL after each path and each text.
 Record it with every evaluation run so results stay tied to the tested content,
 even when the run used uncommitted instructions.
+
+  python3 scripts/fingerprint.py [installed-skill-dir]
 """
 import hashlib
 from pathlib import Path
@@ -22,4 +24,6 @@ def fingerprint(root=SKILL):
 
 
 if __name__ == "__main__":
-    print(fingerprint())
+    import sys
+    # Optional argument: an installed copy (e.g. .claude/skills/all-rounder) to compare with a release.
+    print(fingerprint(Path(sys.argv[1]) if len(sys.argv) > 1 else SKILL))

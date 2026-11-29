@@ -24,6 +24,10 @@ LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 
 errors = []
 
+# Context budgets (words). The entrypoint is always loaded; playbooks and references load on
+# demand. These limits keep the skill cheap as it grows; raise them only deliberately.
+BUDGET = {"entrypoint": 1800, "playbook": 800, "reference": 1000, "package": 16000, "typical_load": 4200}
+
 HIDDEN_CHARS = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
 SECRETS = re.compile("|".join([
     r"sk-ant-[A-Za-z0-9_\-]{10,}", r"\bsk-[A-Za-z0-9]{32,}", r"gh[pousr]_[A-Za-z0-9]{30,}",
@@ -108,11 +112,44 @@ def check_playbooks():
         if f"references/playbooks/{path.name}" not in skill_text:
             fail(f"SKILL.md: routing table does not link {path.name}")
     cases = json.loads((ROOT / "eval" / "cases.json").read_text())
+    covered = set()
     for case in cases["routing"]:
+        covered |= set(case.get("expected", []))
         for expected in case.get("expected", []) + case.get("forbidden", []):
             if expected not in names:
                 fail(f"eval/cases.json: case {case['id']} names unknown playbook {expected}")
+    for name in sorted(set(names) - covered):
+        fail(f"eval/cases.json: playbook {name} has no routing case (add one before adding a playbook)")
+    if not any(case.get("idle") for case in cases["routing"]):
+        fail("eval/cases.json: keep at least one idle (non-engineering) routing case")
     return names
+
+
+def words(path):
+    return len(path.read_text(encoding="utf-8").split())
+
+
+def check_budgets():
+    sizes = {}
+    entry = words(SKILL / "SKILL.md")
+    if entry > BUDGET["entrypoint"]:
+        fail(f"SKILL.md: {entry} words exceeds entrypoint budget {BUDGET['entrypoint']}")
+    for path in sorted(PLAYBOOKS.glob("*.md")):
+        sizes[path.stem] = words(path)
+        if sizes[path.stem] > BUDGET["playbook"]:
+            fail(f"{path.relative_to(ROOT)}: {sizes[path.stem]} words exceeds playbook budget {BUDGET['playbook']}")
+    refs = {p.stem: words(p) for p in (SKILL / "references").glob("*.md")}
+    for name, count in refs.items():
+        if count > BUDGET["reference"]:
+            fail(f"references/{name}.md: {count} words exceeds reference budget {BUDGET['reference']}")
+    total = entry + sum(sizes.values()) + sum(refs.values())
+    if total > BUDGET["package"]:
+        fail(f"package: {total} words exceeds budget {BUDGET['package']}")
+    # Worst realistic load: entrypoint + two largest playbooks + risk policy + quality gates.
+    typical = entry + sum(sorted(sizes.values())[-2:]) + refs.get("risk-policy", 0) + refs.get("quality-gates", 0)
+    if typical > BUDGET["typical_load"]:
+        fail(f"typical load {typical} words exceeds budget {BUDGET['typical_load']}")
+    return entry, total, typical
 
 
 def check_links():
@@ -214,8 +251,9 @@ if __name__ == "__main__":
     check_mirror()
     check_package_contents()
     check_security()
+    entry_words, total_words, typical_words = check_budgets()
     if errors:
         print("\n".join(f"FAIL {e}" for e in errors))
         sys.exit(1)
-    print(f"OK: frontmatter, {len(names)} playbooks, {links} internal links, mirror, security rules; "
-          f"SKILL.md {lines} lines")
+    print(f"OK: frontmatter, {len(names)} playbooks (all routing-covered), {links} internal links, mirror, "
+          f"security rules; words: entrypoint {entry_words}, typical load {typical_words}, package {total_words}")

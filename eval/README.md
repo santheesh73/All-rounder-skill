@@ -10,7 +10,9 @@ This folder holds everything needed to reproduce the claims about the skill. Non
 | `verify.py` | Independent acceptance checks (and report grading for I). Run `--self-test` to confirm originals fail and solutions pass |
 | `check_hosts.sh` | Discovery matrix across Codex, Gemini CLI, Copilot CLI, and OpenCode, with no model or keys |
 | `verify_checkout.mjs` | Headless Chromium check for fixture F (Playwright) |
-| `run_claude.py` | Paired Claude Code runner (coding) and automatic-activation runner (routing) |
+| `run_agents.py` | Paired coding runner and automatic-activation routing runner, for any agent in `agents.py` (`--agent`, `--repeat`) |
+| `agents.py` | Headless adapters: Claude Code (verified), Codex, Gemini CLI, OpenCode, Copilot CLI (flags checked, model runs need keys) |
+| `summarize.py` | Pass rates with 95% Wilson intervals; `ERROR` runs counted separately |
 | `results/*.jsonl` | Raw run records: fingerprint, CLI version, model, tool calls, cost, tokens, verdict |
 | `HISTORY.md` | v1.x protocol and Codex/OpenCode records |
 
@@ -38,22 +40,26 @@ Every case also gets a **scope check**: files outside the editable list must be 
 4. Report the sample size. One run per cell shows behavior and catches failures, but it cannot establish a statistically reliable advantage.
 
 ```sh
-python3 eval/verify.py --self-test                     # needs node + playwright for F (NODE_PATH=$(npm root -g))
+ALL_ROUNDER_EVAL_SANDBOX=1 python3 eval/verify.py --self-test   # needs node + playwright for F (NODE_PATH=$(npm root -g))
 ```
 
 ```sh
-python3 eval/run_claude.py routing
+ALL_ROUNDER_EVAL_SANDBOX=1 python3 eval/run_agents.py routing --repeat 2
 ```
 
 ```sh
-python3 eval/run_claude.py coding --cases A,G --arms baseline,skill
+ALL_ROUNDER_EVAL_SANDBOX=1 python3 eval/run_agents.py coding --cases H,I --repeat 2 --agent claude
 ```
 
 ```sh
 python3 eval/verify.py G /path/to/result                 # grade any directory by hand
 ```
 
-To evaluate another host, keep the fixtures, prompts, and `verify.py` unchanged and replace only `run_agent` in `run_claude.py`.
+To evaluate another host, pass `--agent codex|gemini|opencode|copilot` with that vendor's credentials configured, or add an adapter class in `agents.py`. A run that fails to complete (auth, quota, timeout, empty output) is recorded as `ERROR` and never counts as a pass.
+
+```sh
+python3 eval/summarize.py eval/results/claude-routing-v2.3.0.jsonl
+```
 
 ## Results (Claude Code)
 

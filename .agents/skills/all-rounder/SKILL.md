@@ -17,7 +17,7 @@ compatibility: >-
   Portable Markdown Agent Skill. Works with read-only tools; editing, test,
   browser, database, and Git checks run only where the host provides them.
 metadata:
-  version: "2.2.0"
+  version: "2.3.0"
   homepage: "https://github.com/santheesh73/All-rounder-skill"
 ---
 
@@ -50,7 +50,7 @@ Use the highest mode the actual impact warrants and reassess when evidence chang
 
 ## 3. Route to the playbook that owns the decision
 
-Choose **one primary playbook** for the decision the user asked for, the first row that matches, and open it directly. Then add every support playbook whose condition is true. Do not open playbooks that match neither column.
+Choose **one primary playbook** for the decision the user asked for, the first row that matches, and open it directly, **even when code or evidence is missing**: its *Failure handling* section says what to conclude and what to ask for. Then add every support playbook whose condition is true. Do not open playbooks that match neither column.
 
 | The user wants… | Primary | Also load when… |
 | --- | --- | --- |

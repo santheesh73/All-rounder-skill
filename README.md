@@ -7,12 +7,12 @@
 One portable [Agent Skill](https://agentskills.io/specification) that makes an agent pick the right depth, follow the playbook that owns the decision, stay inside its authority, and claim only what it verified.
 
 [![validate](https://github.com/santheesh73/All-rounder-skill/actions/workflows/validate.yml/badge.svg)](https://github.com/santheesh73/All-rounder-skill/actions/workflows/validate.yml)
-[![version](https://img.shields.io/badge/version-2.2.0-blue)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-2.3.0-blue)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-8A2BE2)](https://agentskills.io/specification)
 [![security policy](https://img.shields.io/badge/security-policy-red)](SECURITY.md)
 
-[Quick start](#quick-start) · [Compatibility](#compatibility) · [How it works](#how-it-works) · [Evaluation](#evaluation) · [Security](#security) · [Contributing](#contributing)
+[Quick start](#quick-start) · [Install](#installation) · [Compatibility](#compatibility) · [How it works](#how-it-works) · [Evaluation](#evaluation) · [Security](#security) · [Contributing](#contributing)
 
 </div>
 
@@ -40,7 +40,9 @@ The left column comes from real baseline runs in [`eval/`](eval/README.md). See 
 - **Security layers:** authority, prompt injection, secrets, destructive operations, supply chain, data egress, safety controls stay on, and sensitive configuration.
 - **Stays idle** for casual chat, non-engineering writing, and trivial edits.
 - **Portable and small:** Markdown only, an entrypoint of about 100 lines, references loaded on demand.
-- **Reproducible evaluation:** fixtures, an independent verifier, paired runs, and content fingerprints.
+- **Reproducible evaluation:** 9 fixtures, 21 routing cases covering all 16 playbooks, an independent verifier, paired and repeated runs with confidence intervals, adapters for 5 agent CLIs.
+- **Built to scale:** CI-enforced context budgets, required routing tests for every playbook, a playbook template and authoring guide, and semver with a compatibility promise.
+- **Verifiable releases:** byte-reproducible archives, `SHA256SUMS`, content fingerprint, and build-provenance attestation.
 
 ## Quick start
 
@@ -70,6 +72,30 @@ The skill activates on its own. To invoke it explicitly, use `/all-rounder …` 
 | `scripts/install.sh <project> opencode` | `.opencode/skills` | OpenCode native layout |
 | `scripts/install.sh <project> agents-md` | `.agents/skills` + a pointer block in `AGENTS.md` | Agents that read `AGENTS.md` but have no skill loader |
 | `scripts/install.sh --user claude` | `~/.claude/skills` | Claude Code, all your projects |
+
+### From a release (verified)
+
+Download `all-rounder-X.Y.Z.tar.gz`, `SHA256SUMS`, and `FINGERPRINT` from [Releases](https://github.com/santheesh73/All-rounder-skill/releases), then verify and unpack into your project:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+```sh
+gh attestation verify all-rounder-X.Y.Z.tar.gz --repo santheesh73/All-rounder-skill
+```
+
+```sh
+mkdir -p .agents/skills .claude/skills && tar -xzf all-rounder-X.Y.Z.tar.gz -C .agents/skills && cp -R .agents/skills/all-rounder .claude/skills/
+```
+
+To check that an installed copy matches a release, run this from a clone and compare the output with `FINGERPRINT`:
+
+```sh
+python3 All-rounder-skill/scripts/fingerprint.py .agents/skills/all-rounder
+```
+
+### From a clone
 
 The installer is safe to rerun. It replaces only an earlier All-rounder install, refuses to write through symlinks or delete anything else, and prints the version and content fingerprint. To install by hand, copy `.agents/skills/all-rounder/` and keep `SKILL.md` and `references/` together.
 
@@ -118,7 +144,7 @@ request ─▶ understand (outcome, constraints, read-only?) ─▶ mode (Lightw
 
 | Component | Role |
 | --- | --- |
-| [`SKILL.md`](.agents/skills/all-rounder/SKILL.md) | Entrypoint: when to use the skill, modes, the routing table, execution, and the report format |
+| [`SKILL.md`](.agents/skills/all-rounder/SKILL.md) | Entrypoint (~1.4k words, always loaded): when to use the skill, modes, the routing table, execution, and the report format |
 | [Playbooks](.agents/skills/all-rounder/references/playbooks/) | 16 procedures, each with required sections and a worked example |
 | [Routing](.agents/skills/all-rounder/references/routing.md) | Multi-phase recipes, tie-breakers, known misroutes |
 | [Risk policy](.agents/skills/all-rounder/references/risk-policy.md) | The 8 security layers |
@@ -133,13 +159,18 @@ request ─▶ understand (outcome, constraints, read-only?) ─▶ mode (Lightw
 | Diagnose and verify | Systematic Debugging · Test-Driven Development · Browser Testing · Performance Optimizer |
 | Review and deliver | Code Review · Security Auditor · Git Workflow · Deployment Engineer |
 
+### Scaling
+
+Only the entrypoint loads on activation. Playbooks and references load on demand, so adding a playbook costs every activation one table row. CI enforces word budgets: entrypoint 1,800, playbook 800, typical load 4,200. Every playbook must have a routing test before it can merge. See [docs/architecture.md](docs/architecture.md) and [docs/authoring-playbooks.md](docs/authoring-playbooks.md).
+
 ## Evaluation
 
 Everything is reproducible from [`eval/`](eval/README.md):
 - 9 coding fixtures (A–I), including a multi-file task and two traps;
+- 21 automatic-routing cases where the skill is never named, covering all 16 playbooks plus injection and destructive-operation prompts;
 - an independent verifier that executes results, kills mutants, checks scope and drives headless Chromium;
-- paired runs (skill vs. none);
-- automatic-routing runs where the skill is never named;
+- paired runs (skill vs. none), repeatable with `--repeat`, summarized with 95% intervals;
+- adapters for Claude Code, Codex, Gemini CLI, OpenCode and Copilot CLI (`eval/run_agents.py --agent …`);
 - a key-free host discovery matrix.
 
 Every record carries the skill's content fingerprint.
@@ -180,19 +211,21 @@ Agent-facing changes need a version bump, a changelog entry, and eval evidence f
 │   └── references/               # routing, risk policy, quality gates, fallbacks, evidence contract
 │       └── playbooks/            # 16 playbooks
 ├── .claude/skills/all-rounder    # symlink → .agents/skills/all-rounder
-├── eval/                         # fixtures, solutions, verifier, runners, results
-├── scripts/                      # install.sh, validate_skill.py, fingerprint.py, requirements.txt
-├── .github/                      # CI, Dependabot, CODEOWNERS, issue and PR templates
-├── CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md
+├── docs/                         # architecture, playbook authoring guide, playbook template
+├── eval/                         # fixtures, solutions, verifier, agent adapters, runners, summarizer, results
+├── scripts/                      # install.sh, package.py, validate_skill.py, fingerprint.py, requirements.txt
+├── .github/                      # CI, release, Dependabot, CODEOWNERS, issue and PR templates
+├── CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  GOVERNANCE.md  SECURITY.md
 └── LICENSE                       # Apache-2.0
 ```
 
 ## Roadmap
 
-- [ ] Model-run evaluations on Codex, Gemini CLI, Copilot CLI, and OpenCode
+- [x] Reproducible, attested releases with published fingerprints
+- [x] Adapters for five agent CLIs and repeated runs with confidence intervals
+- [ ] Recorded model runs on Codex, Gemini CLI, Copilot CLI, and OpenCode (adapters ready; need API keys)
 - [ ] Discovery checks for Cursor and Antigravity
-- [ ] Harder fixtures and repeated runs, to measure benefit with variance
-- [ ] Tagged releases with published fingerprints
+- [ ] More trap fixtures and larger repositories, to measure benefit with tighter intervals
 
 ## License
 

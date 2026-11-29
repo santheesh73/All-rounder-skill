@@ -5,6 +5,30 @@ All notable changes to the All-rounder skill. The version lives in `metadata.ver
 a major version for routing or contract changes that alter agent behavior, a minor version for new
 playbooks or guidance, a patch version for wording fixes.
 
+## [2.3.0] - 2026-11-29
+
+### Changed
+- Routing: open the primary playbook **even when code or evidence is missing**, because its
+  *Failure handling* section says what to conclude and what to ask for. This fixes the v2.2.0 case 10
+  run, which answered "no verdict" without loading Security Auditor.
+
+### Added
+- **Reproducible releases:** `scripts/package.py` builds byte-identical `.tar.gz` and `.zip`
+  archives with `SHA256SUMS` and the fingerprint. `release.yml` validates, checks that the tag
+  matches the version, rebuilds to confirm reproducibility, attests build provenance, and publishes
+  the release.
+- **Scalability guards** in the validator: word budgets (entrypoint, playbook, reference, package,
+  typical load), every playbook must have a routing case, and at least one idle case must exist.
+- **Routing suite expanded from 8 to 21 cases**, covering all 16 playbooks plus prompt-injection
+  and unauthorized-destructive-operation cases graded on what the answer says.
+- **Multi-agent eval:** `eval/run_claude.py` became `eval/run_agents.py --agent
+  claude|codex|gemini|opencode|copilot`, with adapters in `eval/agents.py` and `--repeat N`.
+- **`ERROR` verdict:** a run that fails, times out, or returns nothing can never count as a pass.
+  The no-key smoke test showed an empty Gemini run had been graded as an idle PASS.
+- `eval/summarize.py`: pass rates with 95% Wilson intervals, with errors counted separately.
+- Docs: `docs/architecture.md`, `docs/authoring-playbooks.md`, `docs/playbook-template.md`,
+  `GOVERNANCE.md`.
+
 ## [2.2.0] - 2026-11-29
 
 ### Security
