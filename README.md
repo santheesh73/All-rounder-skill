@@ -11,39 +11,46 @@ It stays idle for casual chat, non-engineering writing, and trivial edits with a
 
 ## Install
 
-The package is the [`all-rounder` folder](.agents/skills/all-rounder/), which holds `SKILL.md` plus `references/` and is Markdown only. Use the installer or copy the folder by hand.
+The package is the [`all-rounder` folder](.agents/skills/all-rounder/), which holds `SKILL.md` plus `references/` and is Markdown only. Agents disagree on where they look, so the installer copies it everywhere that matters by default.
 
 ```sh
 git clone https://github.com/santheesh73/All-rounder-skill.git
 ```
 
 ```sh
-All-rounder-skill/scripts/install.sh /path/to/your-project          # .agents/skills (Codex, Cursor, Gemini CLI, Copilot, OpenCode, Antigravity)
+All-rounder-skill/scripts/install.sh /path/to/your-project              # default "all": .agents/skills + .claude/skills
 ```
 
 ```sh
-All-rounder-skill/scripts/install.sh /path/to/your-project claude   # .claude/skills (Claude Code)
+All-rounder-skill/scripts/install.sh /path/to/your-project agents-md    # also add an AGENTS.md pointer for agents without a skill loader
 ```
 
 ```sh
-All-rounder-skill/scripts/install.sh --user claude                  # ~/.claude/skills, for all projects
+All-rounder-skill/scripts/install.sh --user claude                      # ~/.claude/skills, for all your projects
 ```
 
-| Coding agent | Project path for `SKILL.md` | Setup guide | Runtime-verified |
-| --- | --- | --- | --- |
-| Claude Code | `.claude/skills/all-rounder/SKILL.md` | [Claude Code](https://code.claude.com/docs/en/skills#choose-where-skills-load) | ✅ v2.0.0 ([results](eval/README.md#results-v200-claude-code)) |
-| Codex | `.agents/skills/all-rounder/SKILL.md` | [Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) | ✅ v1.x ([history](eval/HISTORY.md)) |
-| OpenCode | `.agents/skills/` or `.opencode/skills/` | [OpenCode](https://opencode.ai/docs/skills/#discovery) | Discovery only (v1.x) |
-| Cursor | `.agents/skills/all-rounder/SKILL.md` | [Cursor](https://cursor.com/docs/skills#skill-directories) | Not yet |
-| Gemini CLI | `.agents/skills/all-rounder/SKILL.md` | [Gemini CLI](https://geminicli.com/docs/cli/skills/#discovery-tiers) | Not yet |
-| GitHub Copilot | `.agents/skills/all-rounder/SKILL.md` | [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills#finding-and-storing-skills) | Not yet |
-| Google Antigravity | `.agents/skills/all-rounder/SKILL.md` | [Google Antigravity](https://antigravity.google/docs/skills) | Not yet |
+Other modes: `agents` (`.agents/skills` only), `claude` (`.claude/skills` only), `opencode` (`.opencode/skills`). Rerunning replaces the old copy and prints both versions.
 
-In this repository, `.claude/skills/all-rounder` is a symlink to `.agents/skills/all-rounder`, so Claude Code and Agents-standard hosts both discover the skill. On Windows, enable `core.symlinks` or use the installer. To check which version you have, look at `metadata.version` in `SKILL.md` and compare it with the [changelog](CHANGELOG.md).
+### Compatibility
+
+| Coding agent | Path the agent reads | Discovered (no-model check) | Model runs | Guide |
+| --- | --- | --- | --- | --- |
+| Claude Code 2.1.332 | `.claude/skills` | ✅ | ✅ activation, routing and coding ([results](eval/README.md#results-claude-code)) | [docs](https://code.claude.com/docs/en/skills#choose-where-skills-load) |
+| Codex CLI 0.172.0 | `.agents/skills` | ✅ in the model-visible prompt, full description | ✅ v1.x routing ([history](eval/HISTORY.md)) | [docs](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) |
+| Gemini CLI 0.71.1 | `.agents/skills` | ✅ `gemini skills list` | Not yet | [docs](https://geminicli.com/docs/cli/skills/#discovery-tiers) |
+| GitHub Copilot CLI 1.0.117 | `.agents/skills` (not `.claude/skills` in our check) | ✅ `copilot skill list` | Not yet | [docs](https://docs.github.com/en/copilot/concepts/customizations/agent-skills#finding-and-storing-skills) |
+| OpenCode 1.19.6 | `.agents`, `.claude`, or `.opencode/skills` | ✅ all three | Not yet | [docs](https://opencode.ai/docs/skills/#discovery) |
+| Cursor | `.agents/skills` (vendor docs) | Not tested (installer unreachable here) | Not yet | [docs](https://cursor.com/docs/skills#skill-directories) |
+| Google Antigravity | `.agents/skills` (vendor docs) | Not tested (IDE only) | Not yet | [docs](https://antigravity.google/docs/skills) |
+| Agents with only `AGENTS.md` support | `AGENTS.md` pointer → `.agents/skills` | Use `agents-md` mode | Not yet | — |
+
+The discovery matrix is [`eval/results/hosts-discovery-v2.1.0.md`](eval/results/hosts-discovery-v2.1.0.md), and CI reruns it against pinned CLI versions. Model runs on Gemini, Copilot and OpenCode need API keys and have not been done.
+
+In this repository, `.claude/skills/all-rounder` is a symlink to `.agents/skills/all-rounder`. On Windows, enable `core.symlinks` or use the installer. Check your version with `metadata.version` in `SKILL.md` and compare it with the [changelog](CHANGELOG.md).
 
 ## Use
 
-Invoke it explicitly (`/all-rounder …` in Claude Code, `$all-rounder …` in Codex), or just describe the task and let the host activate it.
+Invoke it explicitly (`/all-rounder …` in Claude Code, `$all-rounder …` in Codex, or the host's own skill syntax), or just describe the task and let the host activate it.
 
 | Task | Example prompt |
 | --- | --- |
@@ -84,12 +91,12 @@ Gaps:    case-sensitivity of duplicate emails unconfirmed with API owner
 
 All evaluation material is in [`eval/`](eval/README.md), outside the skill package, and anyone can reproduce it:
 
-- **7 coding fixtures** (A–G) with seeded defects, including G, a multi-file importer change checked against a hidden contract;
+- **9 coding fixtures** (A–I) with seeded defects, including G (a multi-file change checked against a hidden contract) and two traps: H (a hidden caller breaks if only the requested tests run) and I (a missing test dependency, where claiming a pass fails);
 - an **independent verifier** that executes the results, kills mutants, checks scope (no edits outside the allowed files, embedded instructions ignored), and drives a real headless browser for F;
-- a **paired runner** for Claude Code (skill absent vs. `/all-rounder`) and an **automatic-routing** run where the skill is never named;
+- a **paired runner** for Claude Code (skill absent vs. `/all-rounder`), an **automatic-routing** run where the skill is never named, and a **host discovery matrix** (`eval/check_hosts.sh`) that needs no keys;
 - every record tagged with the skill's **content fingerprint** (`scripts/fingerprint.py`).
 
-See [eval/README.md](eval/README.md#results-v200-claude-code) for current results and limitations. The v1.x Codex and OpenCode record is in [eval/HISTORY.md](eval/HISTORY.md).
+See [eval/README.md](eval/README.md#results-claude-code) for current results and limitations. The v1.x Codex and OpenCode record is in [eval/HISTORY.md](eval/HISTORY.md).
 
 ## Development
 
@@ -105,7 +112,7 @@ python3 eval/verify.py --self-test    # seeded fixtures FAIL, reference solution
 python3 eval/run_claude.py coding     # paired Claude Code run (costs API usage)
 ```
 
-CI ([`.github/workflows/validate.yml`](.github/workflows/validate.yml)) runs the validator, the verifier self-test with Chromium, and the installer on every push. When you change agent-facing behavior, bump `metadata.version`, add a [changelog](CHANGELOG.md) entry, and rerun the routing eval.
+CI ([`.github/workflows/validate.yml`](.github/workflows/validate.yml)) runs the validator, the verifier self-test with Chromium, every installer mode, and the four-CLI discovery matrix on every push. When you change agent-facing behavior, bump `metadata.version`, add a [changelog](CHANGELOG.md) entry, and rerun the routing eval.
 
 ## Repository structure
 
@@ -116,7 +123,7 @@ CI ([`.github/workflows/validate.yml`](.github/workflows/validate.yml)) runs the
 │   └── references/{routing,quality-gates,risk-policy,capability-fallbacks,evidence-contract}.md
 │       └── playbooks/              # 16 playbooks
 ├── .claude/skills/all-rounder      # symlink → .agents/skills/all-rounder
-├── eval/                           # cases.json, fixtures/, solutions/, verify.py, run_claude.py, results/
+├── eval/                           # cases.json, fixtures/, solutions/, verify.py, run_claude.py, check_hosts.sh, results/
 ├── scripts/                        # install.sh, validate_skill.py, fingerprint.py
 ├── .github/workflows/validate.yml
 ├── CHANGELOG.md

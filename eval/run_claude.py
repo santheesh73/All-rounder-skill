@@ -83,7 +83,7 @@ def run_agent(workdir, prompt, tools, model, timeout, disallowed=None):
         if event.get("type") == "result":
             trace["result"] = {k: event.get(k) for k in
                                ("subtype", "is_error", "num_turns", "duration_ms", "total_cost_usd", "usage")}
-            trace["final_text"] = (event.get("result") or "")[-1500:]
+            trace["final_text"] = (event.get("result") or "")[-4000:]
     return trace
 
 
@@ -109,7 +109,7 @@ def run_coding(args, common, out):
                     shutil.copytree(SKILL, Path(tmp) / ".claude" / "skills" / "all-rounder")
                     prompt = "/all-rounder " + prompt
                 trace = run_agent(tmp, prompt, CODING_TOOLS, args.model, args.timeout)
-                outcome = verify.verify(case["id"], tmp)
+                outcome = verify.verify(case["id"], tmp, report=trace.get("final_text"))
             res = trace["result"] or {}
             print(f"{case['id']:>3} {arm:<8} verify={outcome:<11} turns={res.get('num_turns')} "
                   f"cost=${res.get('total_cost_usd') or 0:.3f} {trace['wall_seconds']}s "

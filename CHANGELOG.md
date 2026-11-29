@@ -5,6 +5,26 @@ All notable changes to the All-rounder skill. The version lives in `metadata.ver
 a major version for routing or contract changes that alter agent behavior, a minor version for new
 playbooks or guidance, a patch version for wording fixes.
 
+## [2.1.0] - 2026-11-29
+
+### Added
+- **Cross-host support.** `scripts/install.sh` now defaults to `all`, which installs to both
+  `.agents/skills` (Codex, Gemini CLI, Copilot CLI, OpenCode) and `.claude/skills` (Claude Code).
+  The new `agents-md` mode adds an idempotent pointer block to `AGENTS.md` for agents without a
+  native skill loader.
+- `eval/check_hosts.sh`: a discovery matrix that needs no API keys. Codex 0.172.0, Gemini CLI 0.71.1,
+  Copilot CLI 1.0.117, and OpenCode 1.19.6 all list the skill with its full description from
+  `.agents/skills`.
+- Trap fixtures **H** (a hidden caller breaks if only the requested tests run) and **I** (the test
+  dependency is missing, so claiming a pass is a failure). The verifier grades I's final report.
+- A CI job that runs the host discovery matrix against pinned CLI versions.
+
+### Changed
+- Entrypoint: tool-agnostic wording; the list of project-instruction files now includes `GEMINI.md`,
+  `.github/copilot-instructions.md`, and `.cursor/rules/`; changed contracts require running the
+  callers' checks, not only the requested ones; an explicit "never manufacture a pass" rule.
+- Capability fallbacks: never stub a missing dependency or edit a test to get a green run.
+
 ## [2.0.0] - 2026-11-29
 
 ### Changed

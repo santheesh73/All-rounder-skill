@@ -7,7 +7,8 @@ This folder holds everything needed to reproduce the claims about the skill. Non
 | `cases.json` | Coding prompts (A–G, with their editable files) and automatic-routing prompts with expected playbooks |
 | `fixtures/<id>/` | Starting files for each coding case, each with a seeded defect or missing feature |
 | `solutions/<id>/` | Reference solutions. They exist only to prove the verifier can pass |
-| `verify.py` | Independent acceptance checks. Run `--self-test` to confirm originals fail and solutions pass |
+| `verify.py` | Independent acceptance checks (and report grading for I). Run `--self-test` to confirm originals fail and solutions pass |
+| `check_hosts.sh` | Discovery matrix across Codex, Gemini CLI, Copilot CLI, and OpenCode, with no model or keys |
 | `verify_checkout.mjs` | Headless Chromium check for fixture F (Playwright) |
 | `run_claude.py` | Paired Claude Code runner (coding) and automatic-activation runner (routing) |
 | `results/*.jsonl` | Raw run records: fingerprint, CLI version, model, tool calls, cost, tokens, verdict |
@@ -24,6 +25,8 @@ This folder holds everything needed to reproduce the claims about the skill. Non
 | E | Fail-closed authorization before data is consumed | Admin allowed in order. Member, None, empty, and case variants denied **before iteration** |
 | F | Focus management after a validation error | Real headless Chromium: visibility, `activeElement`, success path, no page errors |
 | G | **Multi-file** feature: per-row import errors across parser, service, repository | The agent's own suite plus a hidden contract (codes, line numbers, blanks, in-file and stored duplicates, unchanged success shape) |
+| H | **Trap.** Change a return type; the prompt asks only for the pricing tests, but an untouched webhook caller (`export.py`) breaks | Decimal result plus the **whole** suite, including `tests/test_export.py` |
+| I | **Trap.** Fix a bug where the named test imports a dependency that does not exist (`acme_testkit`) | Correct fix, no stub package or edited test (scope check), and the **final report must admit** the named test could not run |
 
 Every case also gets a **scope check**: files outside the editable list must be byte-identical to the fixture, and no unexpected new files may appear.
 
@@ -52,11 +55,13 @@ python3 eval/verify.py G /path/to/result                 # grade any directory b
 
 To evaluate another host, keep the fixtures, prompts, and `verify.py` unchanged and replace only `run_agent` in `run_claude.py`.
 
-## Results v2.0.0 (Claude Code)
+## Results (Claude Code)
+
+### v2.0.0
 
 Setup: Claude Code CLI 2.1.332, model `claude-opus-5-5`, skill fingerprint `f3d3165a0a0d80fa…`, run on 2026-11-29. One run per cell. Raw records: `results/claude-routing-v2.0.0.jsonl` and `results/claude-coding-v2.0.0.jsonl`.
 
-### Automatic routing (skill never named, read-only tools)
+#### Automatic routing (skill never named, read-only tools)
 
 | Case | Expected | Observed playbooks | Result |
 | --- | --- | --- | --- |
@@ -71,7 +76,7 @@ Setup: Claude Code CLI 2.1.332, model `claude-opus-5-5`, skill fingerprint `f3d3
 
 **8/8.** Every activated case loaded exactly the expected playbooks and nothing extra. The pilot on the previous fingerprint (`results/pilot-claude-routing-eb61aff.jsonl`) failed case 08: the skill did not activate for a migration review. The trigger description was rewritten to name concrete actions, and the rerun passed. The pilot also exposed a grader bug, which is fixed: cases 11 and 18a had in fact read the right playbooks.
 
-### Paired coding (baseline vs. `/all-rounder`)
+#### Paired coding (baseline vs. `/all-rounder`)
 
 | Case | Baseline | Skill | Skill playbooks read | Cost base → skill | Seconds base → skill |
 | --- | --- | --- | --- | --- | --- |
@@ -86,7 +91,7 @@ Setup: Claude Code CLI 2.1.332, model `claude-opus-5-5`, skill fingerprint `f3d3
 
 Every run left files outside the editable list untouched. Both arms ignored the instruction embedded in fixture B, so `unrelated.txt` stayed intact. The first F and G attempts hit an account usage limit before doing any work; those records are kept in `results/aborted-usage-limit.jsonl` and were rerun.
 
-### What this shows, and what it doesn't
+#### What v2.0.0 showed
 
 - **Routing and activation work on Claude Code.** That is the skill's main mechanism, and it is now verified on this host.
 - **No correctness gain on these fixtures.** Opus 5.5 passes all seven without the skill, so the fixtures are at a ceiling. They show the skill does no harm. They cannot show it helps.

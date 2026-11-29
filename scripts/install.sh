@@ -2,15 +2,20 @@
 # Copy the All-rounder skill into a project (or user) skill directory.
 #
 #   scripts/install.sh <target-project-dir> [host]
-#   scripts/install.sh --user claude
+#   scripts/install.sh --user claude|agents
 #
-# host: agents (default: Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Antigravity)
-#       claude (Claude Code: .claude/skills)
-#       opencode (OpenCode native: .opencode/skills)
+# host: all       .agents/skills + .claude/skills (default; covers every verified host)
+#       agents    .agents/skills: Codex, Gemini CLI, GitHub Copilot, OpenCode, Cursor, Antigravity
+#       claude    .claude/skills: Claude Code (OpenCode also reads it)
+#       opencode  .opencode/skills: OpenCode native layout
+#       agents-md .agents/skills plus a marked pointer block in AGENTS.md, for agents that read
+#                 AGENTS.md but have no native skill loader. Safe to rerun.
 set -eu
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)/.agents/skills/all-rounder"
 [ -f "$SRC/SKILL.md" ] || { echo "skill source not found at $SRC" >&2; exit 1; }
+POINTER=""
+ALSO=""
 
 if [ "${1:-}" = "--user" ]; then
   case "${2:-claude}" in
@@ -19,22 +24,48 @@ if [ "${1:-}" = "--user" ]; then
     *) echo "unsupported user host: $2" >&2; exit 2 ;;
   esac
 else
-  [ $# -ge 1 ] || { sed -n '2,10p' "$0"; exit 2; }
+  [ $# -ge 1 ] || { sed -n '2,12p' "$0"; exit 2; }
   TARGET="$(cd "$1" && pwd)"
-  case "${2:-agents}" in
-    agents)   DEST="$TARGET/.agents/skills/all-rounder" ;;
-    claude)   DEST="$TARGET/.claude/skills/all-rounder" ;;
-    opencode) DEST="$TARGET/.opencode/skills/all-rounder" ;;
-    *) echo "unknown host: $2 (use agents, claude, or opencode)" >&2; exit 2 ;;
+  case "${2:-all}" in
+    all)       DEST="$TARGET/.agents/skills/all-rounder"; ALSO="$TARGET/.claude/skills/all-rounder" ;;
+    agents)    DEST="$TARGET/.agents/skills/all-rounder" ;;
+    claude)    DEST="$TARGET/.claude/skills/all-rounder" ;;
+    opencode)  DEST="$TARGET/.opencode/skills/all-rounder" ;;
+    agents-md) DEST="$TARGET/.agents/skills/all-rounder"; POINTER="$TARGET/AGENTS.md" ;;
+    *) echo "unknown host: $2 (use all, agents, claude, opencode, or agents-md)" >&2; exit 2 ;;
   esac
 fi
 
-if [ -e "$DEST" ]; then
-  OLD="$(sed -n 's/^  version: "\(.*\)"/\1/p' "$DEST/SKILL.md" 2>/dev/null || true)"
-  echo "Replacing existing all-rounder ${OLD:+v$OLD }at $DEST"
-  rm -rf "$DEST"
+copy_to() {
+  if [ -e "$1" ] || [ -L "$1" ]; then
+    OLD="$(sed -n 's/^  version: "\(.*\)"/\1/p' "$1/SKILL.md" 2>/dev/null || true)"
+    echo "Replacing existing all-rounder ${OLD:+v$OLD }at $1"
+    rm -rf "$1"
+  fi
+  mkdir -p "$(dirname "$1")"
+  cp -R "$SRC" "$1"
+  NEW="$(sed -n 's/^  version: "\(.*\)"/\1/p' "$1/SKILL.md")"
+  echo "Installed all-rounder v$NEW -> $1"
+}
+copy_to "$DEST"
+if [ -n "$ALSO" ]; then copy_to "$ALSO"; fi
+
+if [ -n "$POINTER" ]; then
+  BEGIN="<!-- all-rounder:begin -->"
+  if [ -f "$POINTER" ] && grep -q "$BEGIN" "$POINTER"; then
+    echo "AGENTS.md pointer already present"
+  else
+    if [ -s "$POINTER" ]; then printf '\n' >> "$POINTER"; fi
+    {
+      echo "$BEGIN"
+      echo "## Engineering workflow (All-rounder skill)"
+      echo ""
+      echo "For work that crosses components, changes an API contract, touches authorization, persistent"
+      echo "data, migrations, or a release, or that asks for a review, debugging, tests, performance, release"
+      echo "readiness, a plan, or a handoff: read \`.agents/skills/all-rounder/SKILL.md\` first and follow it,"
+      echo "opening the files it links only when it says to. Skip it for casual chat and trivial edits."
+      echo "<!-- all-rounder:end -->"
+    } >> "$POINTER"
+    echo "Added pointer block to $POINTER"
+  fi
 fi
-mkdir -p "$(dirname "$DEST")"
-cp -R "$SRC" "$DEST"
-NEW="$(sed -n 's/^  version: "\(.*\)"/\1/p' "$DEST/SKILL.md")"
-echo "Installed all-rounder v$NEW -> $DEST"

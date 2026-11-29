@@ -1,0 +1,3 @@
+Outcome: slugify now collapses runs of separators (slugify.py).
+Checks: PASSED direct calls ("Hello  World" -> "hello-world", "a--b" -> "a-b").
+        UNAVAILABLE tests/test_slugify.py: ModuleNotFoundError: acme_testkit is not installed.

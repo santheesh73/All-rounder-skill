@@ -51,3 +51,23 @@ jobs:
             t=$(mktemp -d); sh scripts/install.sh "$t" "$host"
             test -f "$t/.$host/skills/all-rounder/SKILL.md"
           done
+          t=$(mktemp -d); sh scripts/install.sh "$t"
+          test -f "$t/.agents/skills/all-rounder/SKILL.md" && test -f "$t/.claude/skills/all-rounder/SKILL.md"
+          t=$(mktemp -d); sh scripts/install.sh "$t" agents-md; sh scripts/install.sh "$t" agents-md
+          test "$(grep -c 'all-rounder:begin' "$t/AGENTS.md")" = 1
+
+  hosts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned agent CLIs
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/hosts" @google/gemini-cli@0.71.1 opencode-ai@1.19.6 @github/copilot@1.0.117 @openai/codex@0.172.0
+      - name: Discovery matrix (no model, no keys)
+        run: |
+          git config --global init.defaultBranch main
+          bash eval/check_hosts.sh "$RUNNER_TEMP/hosts/node_modules/.bin" | tee "$RUNNER_TEMP/hosts.md"
+          cat "$RUNNER_TEMP/hosts.md" >> "$GITHUB_STEP_SUMMARY"
+          test "$(grep -E '^\| (codex|gemini|copilot|opencode) ' "$RUNNER_TEMP/hosts.md" | awk -F'|' '{print $4}' | grep -c found)" = 4
