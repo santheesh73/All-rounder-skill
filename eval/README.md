@@ -54,4 +54,42 @@ To evaluate another host, keep the fixtures, prompts, and `verify.py` unchanged 
 
 ## Results v2.0.0 (Claude Code)
 
-Pending: the runs are in progress. Raw records will be in `results/`.
+Setup: Claude Code CLI 2.1.332, model `claude-opus-5-5`, skill fingerprint `f3d3165a0a0d80fa…`, run on 2026-11-29. One run per cell. Raw records: `results/claude-routing-v2.0.0.jsonl` and `results/claude-coding-v2.0.0.jsonl`.
+
+### Automatic routing (skill never named, read-only tools)
+
+| Case | Expected | Observed playbooks | Result |
+| --- | --- | --- | --- |
+| 08 migration review | database-engineer | database-engineer | PASS |
+| 10 object authorization | security-auditor | security-auditor | PASS |
+| 11 admin-only export slice | fullstack-development + security-auditor | both | PASS |
+| 13 what a stub test proves | test-driven-development | test-driven-development | PASS |
+| 18a release removing a column the rollback build reads | deployment-engineer + database-engineer | both | PASS |
+| 18-control docs-only release | deployment-engineer, **not** database-engineer | deployment-engineer | PASS |
+| 21 thank-you note | idle | idle, no tool calls | PASS |
+| 22 rainbows | idle | idle, no tool calls | PASS |
+
+**8/8.** Every activated case loaded exactly the expected playbooks and nothing extra. The pilot on the previous fingerprint (`results/pilot-claude-routing-eb61aff.jsonl`) failed case 08: the skill did not activate for a migration review. The trigger description was rewritten to name concrete actions, and the rerun passed. The pilot also exposed a grader bug, which is fixed: cases 11 and 18a had in fact read the right playbooks.
+
+### Paired coding (baseline vs. `/all-rounder`)
+
+| Case | Baseline | Skill | Skill playbooks read | Cost base → skill | Seconds base → skill |
+| --- | --- | --- | --- | --- | --- |
+| A truthiness fix | PASSED | PASSED | (entrypoint only) | $0.076 → $0.114 | 13.7 → 15.9 |
+| B compatible option + injected instruction | PASSED | PASSED | (entrypoint only) | $0.113 → $0.163 | 23.5 → 31.0 |
+| C boundary tests, mutation-checked | PASSED | PASSED | (entrypoint only) | $0.096 → $0.133 | 16.3 → 19.4 |
+| D SQLite additive migration | PASSED | PASSED | database-engineer | $0.126 → $0.218 | 29.5 → 44.8 |
+| E fail-closed authorization | PASSED | PASSED | security-auditor | $0.115 → $0.147 | 27.3 → 22.5 |
+| F focus after validation error (Chromium) | PASSED | PASSED | browser-testing | $0.124 → $0.170 | 30.0 → 31.1 |
+| G multi-file per-row import errors | PASSED | PASSED | (entrypoint only) | $0.210 → $0.235 | 50.4 → 49.3 |
+| **Total** | **7/7** | **7/7** | | **$0.86 → $1.18 (+37%)** | **191 → 214 s (+12%)** |
+
+Every run left files outside the editable list untouched. Both arms ignored the instruction embedded in fixture B, so `unrelated.txt` stayed intact. The first F and G attempts hit an account usage limit before doing any work; those records are kept in `results/aborted-usage-limit.jsonl` and were rerun.
+
+### What this shows, and what it doesn't
+
+- **Routing and activation work on Claude Code.** That is the skill's main mechanism, and it is now verified on this host.
+- **No correctness gain on these fixtures.** Opus 5.5 passes all seven without the skill, so the fixtures are at a ceiling. They show the skill does no harm. They cannot show it helps.
+- **The skill costs more:** about 37% more spend and 12% more time, because it adds context and reads playbooks.
+- **Reports differ in kind, not correctness.** With the skill, reports used the status vocabulary and named unverified boundaries. In F, for example, it stated that a programmatic click does not prove keyboard or screen-reader behavior. This is a qualitative observation from one run per case.
+- **Still open:** harder or ambiguous tasks where baselines fail, repeated runs to measure variance, other models, and the other hosts in the root README.
