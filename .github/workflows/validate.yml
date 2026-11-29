@@ -1,0 +1,53 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - name: Validate skill package
+        run: python scripts/validate_skill.py
+      - name: Print content fingerprint
+        run: python scripts/fingerprint.py
+
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright Chromium (fixture F)
+        working-directory: eval
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Seeded fixtures fail, reference solutions pass
+        env:
+          NODE_PATH: ${{ github.workspace }}/eval/node_modules
+        run: python eval/verify.py --self-test
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install into each host layout
+        run: |
+          for host in agents claude opencode; do
+            t=$(mktemp -d); sh scripts/install.sh "$t" "$host"
+            test -f "$t/.$host/skills/all-rounder/SKILL.md"
+          done

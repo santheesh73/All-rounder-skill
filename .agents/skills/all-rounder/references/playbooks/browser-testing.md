@@ -38,3 +38,20 @@ A browser check report with the actual journey, environment, observations, and u
 ## Completion criteria
 
 Each applicable journey has a result or explicit gap, and failures have enough detail to reproduce safely.
+
+## Worked example
+
+Check: "After a validation error, focus moves to the email field."
+
+```js
+// Playwright (use the project's runner if it has one)
+await page.goto(url);
+await page.click('#continue');
+await expect(page.locator('#email-error')).toBeVisible();
+await expect(page.locator('#email')).toBeFocused();
+await page.fill('#email', 'shopper@example.com');
+await page.click('#continue');
+await expect(page.locator('#status')).toHaveText('Ready');
+```
+
+Report it as `PASSED browser (Chromium <version>, headless, 1280px)`. A programmatic click exercises DOM behavior. Physical keyboard order and screen-reader announcements need separate evidence. With no browser, report `UNAVAILABLE` and list the static findings separately.

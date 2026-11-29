@@ -38,3 +38,14 @@ An actionable plan with dependencies, acceptance criteria, and material delivery
 ## Completion criteria
 
 Every step advances an acceptance criterion and blocking decisions are visible. If the user requested implementation, continue into execution.
+
+## Worked example
+
+Request: "Plan CSV import with row-level errors. The parser exists; the schema change needs separate review."
+
+1. Slice 1 is the error contract: response shape for partial failure, line numbering, error codes. Check: contract review with the API owner.
+2. Slice 2 is the parser change that yields per-row results. Check: unit tests for blank, malformed, and valid rows.
+3. Slice 3 is persistence of the failed-row report, which is **blocked on schema review**. Check: migration review (Database Engineer).
+4. Slice 4 is the UI surface for errors. Check: browser test of the partial-failure state.
+
+Open decision: should a partial import commit valid rows or roll back all of them? This decides slice 3's transaction scope, so resolve it first.

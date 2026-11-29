@@ -38,3 +38,18 @@ Prioritized findings with precise locations and remediation. If none are support
 ## Completion criteria
 
 Every finding is evidence-backed and actionable. Unverified areas and the effective review scope are clear.
+
+## Worked example
+
+Diff: `if not status: status = DEFAULT_STATUS`
+
+```text
+[Medium] api/orders.py:58 — status 0 treated as missing
+  Trigger: a client sends status=0 (documented as "pending" in docs/api.md:120).
+  Consequence: the order is silently stored with DEFAULT_STATUS (2).
+  Evidence: truthiness check; tests cover None and 2 only.
+  Fix: `if status is None:`; add a test for 0.
+  Conditional: the public examples disagree (examples/order.json omits status) — confirm 0 is valid.
+```
+
+Order findings by impact, and give each one a trigger, consequence, evidence, and fix. Leave style nits out unless they create a concrete risk.

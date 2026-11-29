@@ -39,3 +39,12 @@ A scoped assessment with evidence, remediation, and safe verification criteria.
 ## Completion criteria
 
 Relevant trust boundaries and control checks are accounted for. Each finding has evidence and a fix or mitigation, with review limits identified.
+
+## Worked example
+
+Handler: authenticates the user, loads the team by ID, and saves a display name. The contract requires admin of **that** team.
+
+- Control map: authentication is present. Object authorization (is this user admin of this team?) is not visible on this path.
+- Check for enforcement elsewhere: router middleware, a policy decorator, or a database row-level policy. If none is found, report the finding as high with the unseen layers named.
+- Remediation: check `team_admin(user, team)` in the handler before mutation, and fail closed if the lookup errors.
+- Fixtures: an allowed admin of team A. A denied member of team A, admin of team B, and a user with no membership. Assert the denied requests produce no state change.

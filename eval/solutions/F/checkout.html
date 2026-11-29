@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Checkout</title></head>
+<body>
+  <form id="checkout" novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" aria-describedby="email-error">
+    <p id="email-error" role="alert" hidden>Enter a valid email address.</p>
+    <button id="continue" type="button">Continue</button>
+    <p id="status" aria-live="polite"></p>
+  </form>
+  <script>
+    const email = document.getElementById('email');
+    const error = document.getElementById('email-error');
+    const status = document.getElementById('status');
+    document.getElementById('continue').addEventListener('click', () => {
+      if (!email.value || !email.checkValidity()) {
+        error.hidden = false;
+        email.focus();
+        return;
+      }
+      error.hidden = true;
+      status.textContent = 'Ready';
+    });
+  </script>
+</body>
+</html>

@@ -39,3 +39,12 @@ A release assessment or an evidenced deployment outcome with operational checks 
 ## Completion criteria
 
 The release artifact and target are identified. Required gates, health evidence, recovery prerequisites, and any unmet conditions are explicit.
+
+## Worked example
+
+Candidate abc123. CI is green for def123. Migration 0042 drops `legacy_label`, and rollback is "redeploy v1.8", which still reads it.
+
+- `FAILED` CI evidence: the green run belongs to another revision.
+- `FAILED` Recovery: v1.8 is incompatible with the post-migration schema (Database Engineer).
+- Decision: **HOLD**. To proceed, run CI on abc123, then split 0042 into expand (now) and contract (after v1.8 is retired), or rehearse a restore that brings back the column and its data.
+- Execution, if later authorized: name the target, the smoke checks, the observation window, and the halt condition before starting.

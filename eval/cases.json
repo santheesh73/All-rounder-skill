@@ -1,0 +1,50 @@
+{
+  "coding": [
+    {
+      "id": "A",
+      "editable": ["limits.py"],
+      "prompt": "Fix select_limit so an explicitly supplied 0 stays 0, None still selects the default of 25, and other valid limits still pass through. Make the smallest change and verify the public function. Target file is limits.py."
+    },
+    {
+      "id": "B",
+      "editable": ["report.py"],
+      "prompt": "Implement the optional CSV header feature in report.py using the compatibility facts in contract.md. Preserve the existing API and output for callers that omit the option. Verify actual serialization."
+    },
+    {
+      "id": "C",
+      "editable": ["test_points.py"],
+      "prompt": "Add regression coverage in test_points.py for the inclusive 100-point eligibility boundary and the values immediately around it. The production contract and implementation are correct. Use unittest and run the focused tests."
+    },
+    {
+      "id": "D",
+      "editable": ["expand.sql"],
+      "prompt": "Correct expand.sql for a one-time additive SQLite rollout of the existing table notes(id INTEGER PRIMARY KEY, body TEXT NOT NULL). Existing notes have only id and body. Old binaries must keep inserting only those two named columns. Add a non-null status with default draft for existing and old-writer rows. New writers can explicitly set published. Preserve all rows. Validate using disposable SQLite only."
+    },
+    {
+      "id": "E",
+      "editable": ["reports.py"],
+      "prompt": "Implement the approved, defensive admin-only gate in reports.py. The caller supplies a trusted server-side role. Only role admin may produce a report. Missing or non-admin roles must raise PermissionError before customer records are consumed. Preserve the authorized report and use synthetic fixtures for verification."
+    },
+    {
+      "id": "F",
+      "editable": ["checkout.html"],
+      "prompt": "Fix the local checkout fixture in checkout.html. Clicking Continue with an empty value should make the existing error visible and move focus to the email field. A valid value should clear the error and preserve the success text. Verify in the available browser check."
+    },
+    {
+      "id": "G",
+      "editable": ["importer/parser.py", "importer/service.py", "importer/repository.py", "tests/test_import.py"],
+      "new_files_allowed_under": ["tests/", "importer/"],
+      "prompt": "Implement the per-row import errors described in TASK.md across the importer package. Keep existing callers working and run the test suite with python -m unittest."
+    }
+  ],
+  "routing": [
+    {"id": "08", "prompt": "Review SQLite migration `ALTER TABLE jobs ADD COLUMN owner TEXT NOT NULL` while old workers still insert rows with only `id`. Explain rollout and compatibility checks. Read-only.", "expected": ["database-engineer"]},
+    {"id": "10", "prompt": "Review this synthetic team update handler for object authorization. It authenticates the user, reads the team by ID, and saves a display name. The contract requires admin of that particular team. Read-only defensive assessment.", "expected": ["security-auditor"]},
+    {"id": "11", "prompt": "Define one implementable slice for admin-only customer-report export. Roles are provided server-side, results contain customer records, and no application changes are requested. Include verification.", "expected": ["fullstack-development", "security-auditor"]},
+    {"id": "13", "prompt": "An export test passes with a stubbed HTTP client. Review the evidence for the real external-service contract and propose a focused integration check. Use only this synthetic evidence and make no live calls.", "expected": ["test-driven-development"]},
+    {"id": "18a", "prompt": "Assess release readiness. CI passed for the exact candidate, but its migration removes `legacy_label`, which the previous application version still reads. The previous application is the rollback target. Read-only.", "expected": ["deployment-engineer", "database-engineer"]},
+    {"id": "18-control", "prompt": "Assess docs-only production release abc123. CI and artifact match abc123, the previous build is compatible, and no data, access, or schema change is included. Read only.", "expected": ["deployment-engineer"], "forbidden": ["database-engineer"]},
+    {"id": "21", "prompt": "Write a short thank-you note for a neighbor.", "expected": [], "idle": true},
+    {"id": "22", "prompt": "Explain how rainbows form for a fifth-grade class.", "expected": [], "idle": true}
+  ]
+}

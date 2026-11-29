@@ -38,3 +38,14 @@ A concise map of entry points, affected dependencies, reusable components, and r
 ## Completion criteria
 
 The analysis answers the question or guides a scoped change. Unresolved parts of the flow are explicit.
+
+## Worked example
+
+Question: "Why do invoice exports retry?"
+
+```text
+rg -n "attempts" handlers/ workers/        # find the enqueue options
+rg -n "def export|raise" workers/export.py # find what triggers a retry
+```
+
+Observed: `handlers/export.py:31` enqueues with `attempts=3`, and `workers/export.py:12` re-raises exporter errors. Inferred: the queue retries raised jobs. Unknown: backoff, and whether `attempts` includes the first run, because the queue defaults were not available. Name the exact config or docs that would settle it, then stop. The explanation is the deliverable.

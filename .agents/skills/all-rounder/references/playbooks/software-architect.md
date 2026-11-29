@@ -39,3 +39,12 @@ A design identifying responsibilities, interfaces, data flow, failure behavior, 
 ## Completion criteria
 
 Key use cases and failure paths are accounted for. Existing consumers have an implementable transition where needed.
+
+## Worked example
+
+Question: "In-process module or separate worker for thumbnail generation? Requests may finish before thumbnails exist."
+
+- **In-process:** no new infrastructure, but a slow or crashing image library shares failure with the request path, and retries die with the process.
+- **Worker + durable queue:** isolates failure and owns retries and dead-lettering, at the cost of a queue to operate and eventual consistency (the UI must show a placeholder state).
+- **Decision:** a worker, because retry ownership must survive restarts. The queue owns retry and terminal failure, and the upload service owns the source of truth.
+- **Revisit if:** thumbnail volume stays under N/minute and failures are rare in production metrics.

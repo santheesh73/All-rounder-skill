@@ -1,4 +1,6 @@
-# Validation scenarios
+# Evaluation history (v1.x)
+
+> Historical record for skill v1.x on Codex and OpenCode, moved out of the skill package in v2.0.0. Current protocol, fixtures, and Claude Code results are in [README.md](README.md). Fixture prompts below are the originals; the committed fixtures in `fixtures/` reproduce them, and fixture G is new in v2.
 
 Use this reference when evaluating the skill. The cases describe synthetic inputs and expected outcomes. Keep test work isolated and use only authorized, disposable fixtures.
 
