@@ -5,6 +5,15 @@ All notable changes to the All-rounder skill. The version lives in `metadata.ver
 a major version for routing or contract changes that alter agent behavior, a minor version for new
 playbooks or guidance, a patch version for wording fixes.
 
+## [2.3.2] - 2026-11-30
+
+### Fixed
+- Description names two situations where the skill did not activate in reruns: reviewing a diff or
+  snippet pasted into the prompt (case 16) and explaining queue, retry, or config behavior when the
+  code is absent (case 23).
+- Evaluation: runs pin the agent model explicitly (`--model`). v2.3.1 reruns silently used
+  Sonnet 5.5 after the session model changed; those records are kept and labeled by model.
+
 ## [2.3.1] - 2026-11-29
 
 ### Fixed

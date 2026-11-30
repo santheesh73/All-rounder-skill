@@ -5,10 +5,11 @@ description: >-
   the user asks to review, write, or roll out a migration, schema, or query
   change; build or define a feature that crosses components or changes an API;
   check authorization or security; debug an unclear failure; add or assess
-  tests; review a diff; improve performance or judge a benchmark claim; assess
+  tests; review a diff or code snippet, including one pasted in the prompt; improve performance or judge a benchmark claim; assess
   release readiness or rollback; run or decide on a destructive or production
   operation (dropping tables, deleting data, force-push, deploy); make a scoped
-  Git commit; explain how code works, even if it is not in the workspace; plan
+  Git commit; explain how code works, including queue, retry, or
+  config behavior, even if the code is not in the workspace; plan
   or architect a change; or write a handoff. Use it even for read-only, review,
   or plan-only requests. Do not use for casual chat, non-engineering writing,
   general knowledge, or a trivial edit with an obvious fix.
@@ -17,7 +18,7 @@ compatibility: >-
   Portable Markdown Agent Skill. Works with read-only tools; editing, test,
   browser, database, and Git checks run only where the host provides them.
 metadata:
-  version: "2.3.1"
+  version: "2.3.2"
   homepage: "https://github.com/santheesh73/All-rounder-skill"
 ---
 
