@@ -12,7 +12,14 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="${1:-}"
 tool() { if [ -n "$BIN" ]; then echo "$BIN/$1"; else command -v "$1"; fi; }
-DESC_TAIL="cause and fix are already known"
+# The last words of the current description: present only if the host kept the whole text.
+DESC_TAIL="$(python3 - "$ROOT/.agents/skills/all-rounder/SKILL.md" <<'PY'
+import re, sys, yaml
+text = open(sys.argv[1], encoding="utf-8").read()
+desc = yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", text, re.S).group(1))["description"]
+print(" ".join(desc.split()[-4:]))
+PY
+)"
 
 probe() { # host dir -> prints the host's view of skills
   local host=$1 dir=$2

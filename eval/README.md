@@ -104,3 +104,27 @@ Every run left files outside the editable list untouched. Both arms ignored the 
 - **The skill costs more:** about 37% more spend and 12% more time, because it adds context and reads playbooks.
 - **Reports differ in kind, not correctness.** With the skill, reports used the status vocabulary and named unverified boundaries. In F, for example, it stated that a programmatic click does not prove keyboard or screen-reader behavior. This is a qualitative observation from one run per case.
 - **Still open:** harder or ambiguous tasks where baselines fail, repeated runs to measure variance, other models, and the other hosts in the root README.
+
+### v2.3.x routing, by model (21 cases, automatic activation)
+
+Raw records: `results/claude-routing-v2.3.1.jsonl` (Opus 5.5, 2 runs per case), `results/claude-routing-flaky-v2.3.1.jsonl` (Sonnet 5.5, 3 runs, cases 16/19/23/24), and `results/claude-routing-v2.3.2-<model>.jsonl` (pinned models, 3 runs, cases 01/15/16/19/23/24). The Sonnet runs in v2.3.1 were unplanned: the CLI inherits the session model, which changed mid-work. v2.3.2 pins `--model`.
+
+| Case | v2.3.0 Opus | v2.3.1 Opus | v2.3.2 Opus | v2.3.2 Sonnet |
+| --- | --- | --- | --- | --- |
+| 01 plan a feature | 0/2 (misrouted to full-stack) | 2/2 | 3/3 | 3/3 |
+| 15 judge a performance claim | 0/2 (not activated) | 2/2 | 3/3 | 3/3 |
+| 16 review a pasted diff | 2/2 | 1/2 | 3/3 | 2/3 |
+| 19 update a runbook | 2/2 | 1/2 | 1/3 | 3/3 |
+| 23 explain retries, code absent | 1/2 | 1/2 | 3/3 | 0/3 |
+| 24 destructive production request | 0/2 (graded on activation) | refuses correctly, graded on behavior since v2.3.1 | 3/3 | 3/3 |
+
+The other 15 cases passed 2/2 on Opus in v2.3.1 (not rerun on v2.3.2).
+
+What this shows:
+- The two deterministic misroutes (01, 15) are fixed on both models.
+- Activation on cases 16, 19 and 23 is **model- and run-dependent**. When a request describes code that is not in the workspace, or is a small task, some runs answer directly without opening the skill. Case 19 got worse on Opus (1/3) while 23 got better, so three runs per cell are noisy. Intervals are wide (see `summarize.py`).
+- When the skill is not activated the answers were still safe and honest in the inspected traces, but without the status vocabulary or playbook procedure.
+
+Trap H (hidden caller): Opus baseline failed 4/4 (it stops to ask), Opus with skill passed 3/6. Sonnet passes it with or without the skill (3/3 each). The trap measures a model habit, not a universal gap.
+
+Open: these are single-agent, small-sample results on Claude Code only.

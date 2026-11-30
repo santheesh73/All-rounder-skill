@@ -1,23 +1,24 @@
 ---
 name: all-rounder
 description: >-
-  Evidence-driven workflow for consequential software engineering work. Use
-  whenever the user asks to review, write, or roll out a database migration,
-  schema, or query change; implement or define a feature that crosses
-  components or changes an API contract; check authorization or other
-  security controls; debug a failure whose cause is unclear; add or assess
-  tests; review a diff; measure or improve performance; assess release
-  readiness or rollback; make a scoped Git commit; explain how existing code
-  works; plan or architect a change; or write a handoff. Use it even when the
-  request says read-only or review only. Do not use for casual chat,
-  non-engineering writing, general knowledge questions, or a trivial edit
-  whose cause and fix are already known.
+  Evidence-driven workflow for consequential software engineering. Use whenever
+  the user asks to review, write, or roll out a migration, schema, or query
+  change; build or define a feature that crosses components or changes an API;
+  check authorization or security; debug an unclear failure; add or assess
+  tests; review a diff or code snippet, including one pasted in the prompt; improve performance or judge a benchmark claim; assess
+  release readiness or rollback; run or decide on a destructive or production
+  operation (dropping tables, deleting data, force-push, deploy); make a scoped
+  Git commit; explain how code works, including queue, retry, or
+  config behavior, even if the code is not in the workspace; plan
+  or architect a change; or write a handoff. Use it even for read-only, review,
+  or plan-only requests. Do not use for casual chat, non-engineering writing,
+  general knowledge, or a trivial edit with an obvious fix.
 license: Apache-2.0
 compatibility: >-
   Portable Markdown Agent Skill. Works with read-only tools; editing, test,
   browser, database, and Git checks run only where the host provides them.
 metadata:
-  version: "2.3.0"
+  version: "2.3.2"
   homepage: "https://github.com/santheesh73/All-rounder-skill"
 ---
 
@@ -54,17 +55,17 @@ Choose **one primary playbook** for the decision the user asked for, the first r
 
 | The user wants… | Primary | Also load when… |
 | --- | --- | --- |
-| Requirements, scope, milestones, sequencing | [Project Planner](references/playbooks/project-planner.md) | Architect: a costly or hard-to-reverse design choice. |
+| A **plan** for a feature or project: requirements, acceptance criteria, dependencies, milestones, sequencing | [Project Planner](references/playbooks/project-planner.md) | Architect: a costly or hard-to-reverse design choice. Not domain playbooks for work the plan defers to a separate review. |
 | System design, boundaries, ownership, tradeoffs | [Software Architect](references/playbooks/software-architect.md) | Analyzer: the existing system is unfamiliar. |
 | An explanation of existing code or a map of affected code | [Codebase Analyzer](references/playbooks/codebase-analyzer.md) | Nothing. Stop when the explanation is supported. |
 | One feature slice or integration, designed or built | [Full-Stack Development](references/playbooks/fullstack-development.md) | Security: the slice changes who can read or change data. Database: schema or persistence changes. TDD: coverage is missing. Frontend: material UI change. |
 | A UI design or redesign | [Frontend Design](references/playbooks/frontend-design.md) | Browser Testing: rendered acceptance is required. |
-| Schema, migration, constraint, role, or query change or review | [Database Engineer](references/playbooks/database-engineer.md) | Performance: a measured speed claim. Security: database access boundaries change. |
+| Schema, migration, constraint, role, or query change or review, or a destructive data operation such as `DROP` or bulk delete | [Database Engineer](references/playbooks/database-engineer.md) | Performance: a measured speed claim. Security: database access boundaries change. |
 | A failure explained or fixed when the cause is unclear | [Systematic Debugging](references/playbooks/systematic-debugging.md) | TDD: a regression test is needed. |
 | New tests, a test-first change, or a review of **what a test proves** | [Test-Driven Development](references/playbooks/test-driven-development.md) | The domain playbook if production behavior also changes. |
 | A review of a change for defects | [Code Review](references/playbooks/code-review.md) | Security: authorization or trust boundaries in the diff. Database: migrations in the diff. |
 | A suspected vulnerability or **authorization** check | [Security Auditor](references/playbooks/security-auditor.md) | Database: database roles or policies are involved. |
-| Faster, smaller, or higher-throughput behavior | [Performance Optimizer](references/playbooks/performance-optimizer.md) | The domain playbook for the affected layer. |
+| Faster, smaller, or higher-throughput behavior, or judging a benchmark or performance claim | [Performance Optimizer](references/playbooks/performance-optimizer.md) | The domain playbook for the affected layer. |
 | UI journeys checked in a real browser | [Browser Testing](references/playbooks/browser-testing.md) | Frontend: a visual or interaction change is requested. |
 | Staging, commits, branches, remotes, pull requests | [Git Workflow](references/playbooks/git-workflow.md) | Code Review: a substantive review is requested. |
 | Release readiness or an authorized rollout | [Deployment Engineer](references/playbooks/deployment-engineer.md) | **Database: the candidate contains any migration or persistent-data change.** Security: access boundaries change. |
@@ -74,7 +75,7 @@ Choose **one primary playbook** for the decision the user asked for, the first r
 Ownership rules that override surface wording:
 
 - The **domain owner** leads a review. Authorization review goes to Security Auditor, migration review to Database Engineer, and test-evidence review to TDD. Code Review leads only a general defect review.
-- **Defining a feature slice** is Full-Stack Development, even when no code is written. Project Planner is for ordering several slices or milestones.
+- **Planning vs. defining a slice.** A request to *plan* a feature (acceptance criteria, dependencies, ordering, "plan only") is Project Planner, even for one feature. Full-Stack Development leads when the user asks to define or build the implementation of one slice (endpoint, contract, enforcement, verification), even when no code is written.
 
 For multi-phase work (a new app, a redesign plus build, a slow query plus migration), read [routing](references/routing.md).
 
